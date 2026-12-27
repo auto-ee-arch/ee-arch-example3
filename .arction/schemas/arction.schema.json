@@ -53,15 +53,15 @@
     },
     "ThresholdConfig": {
       "additionalProperties": false,
-      "description": "Utilization percentage thresholds triggering Warning and Error diagnostics.",
+      "description": "Utilization percentage thresholds triggering Warning and Error problems.",
       "properties": {
         "error_pct": {
-          "description": "Utilization percentage above which an Error diagnostic is emitted.",
+          "description": "Utilization percentage above which an Error problem is emitted.",
           "minimum": 0.0,
           "type": "number"
         },
         "warning_pct": {
-          "description": "Utilization percentage above which a Warning diagnostic is emitted.",
+          "description": "Utilization percentage above which a Warning problem is emitted.",
           "minimum": 0.0,
           "type": "number"
         }

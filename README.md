@@ -1,10 +1,10 @@
-# ee-arch-example2
+# ee-arch-example3
 
 Official **Arction** reference **Architecture Project** modeling a realistic **Central Compute + Front/Rear Zonal** automotive E/E architecture across **ADAS**, **Cockpit**, **Body**, and **Powertrain** domains.
 
-## Reviewing the 1.0.0 model
+## Reviewing the architecture
 
-The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. Use Arction 1.0.0 to validate this project and refresh its seven schemas.
+The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example still uses `schema_version: 1` and the original project ID `ee-arch-example2`.
 
 In **Communication Topology**, select **Automotive Ethernet 10G Backbone** in the Networks bar or `net-eth-backbone` in the Explorer. Under **Protocol & Timing Constraints**, follow VLAN 10 and queue 6 to `if-front-camera-stream`. Its 20 ms maximum latency is a declared requirement. The bandwidth budget accounts for 450 Mbps of peak camera traffic on each traversed link. Both CAN-FD buses declare 500 kbps arbitration and 5000 kbps data rates, with explicit 5 Mbps budgets.
 
@@ -59,7 +59,7 @@ For a negative test in a disposable copy, set `allowed_vlans: [10]` on the displ
 ## Repository Layout
 
 ```text
-ee-arch-example2/
+ee-arch-example3/
 ├── arction.yaml                  # Project manifest, PowerModes, and Budget thresholds
 ├── teams.yaml                    # Teams (with GitHub handles) and Domains
 ├── logical/                      # Domain-owned LogicalFunctions and Interfaces
@@ -93,7 +93,9 @@ ee-arch-example2/
 
 ## Validation & IDE Setup
 
-Validate the architecture, budgets, and `CODEOWNERS` using `arction-cli`:
+Use the matching Arction development build for local validation and schema generation. The GitHub workflows still use the published `v1.0.0` release.
+
+Open the project in Desktop or build the Pages viewer locally. Under **Budget**, **Problems (2)** lists the two intentional warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
 ```bash
 # Run full structural, ownership, network, power, and compute budget checks
@@ -118,7 +120,7 @@ Opening this repository in VS Code with the [YAML extension (`redhat.vscode-yaml
 Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v1.0.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
-- Posts and updates a single sticky PR comment highlighting the two intentional near-threshold warnings without blocking merge, while failing CI on any `Error` diagnostic or stale `CODEOWNERS`.
+- Updates a single PR comment with the two intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
 - Enterprise GitHub Enterprise Server (GHES) or air-gapped deployments can mirror the checksummed release artifacts internally and pass `release_base_url` (and optionally `auto_request_reviewers: true`) in the caller workflow.
 
 ## GitHub Pages Viewer Deployment
@@ -126,5 +128,5 @@ Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.gi
 Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v1.0.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
-- Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example2/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.
+- Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.
 - Publishes the assembled static viewer via GitHub Pages (`actions/upload-pages-artifact` and `actions/deploy-pages`).
