@@ -8,6 +8,8 @@ The central and zonal controllers use the hardware kind `ecu`. Their names and w
 
 In the Explorer, expand **Interfaces** and select `de-motor-torque` under `if-torque-telemetry`. The [powertrain PDU](communication/powertrain.yaml) places torque at bit 0 and temperature at bit 16. The [body PDU](communication/body.yaml) includes a two-bit tailgate command. The [camera PDU](communication/adas.yaml) carries an opaque variable-length video payload.
 
+In Desktop, select `pdu-rear-access` and choose **Bit Layout…**. Bytes 22–23 are reserved for E2E and bytes 24–31 for SecOC. Select **Tailgate Command** and click byte 22, bit 0 to preview a protection conflict. Choose **Cancel** and **Discard Changes** to leave the example unchanged.
+
 In **Communication Topology**, select **Automotive Ethernet 10G Backbone** in the Networks bar or `net-eth-backbone` in the Explorer. Under **Protocol & Timing Constraints**, follow VLAN 10 and queue 6 to `if-front-camera-stream`. Its 20 ms maximum latency is a declared requirement. The bandwidth budget accounts for 450 Mbps of peak camera traffic on each traversed link. Both CAN-FD buses declare 500 kbps arbitration and 5000 kbps data rates, with explicit 5 Mbps budgets.
 
 ### Inspecting VLAN membership
