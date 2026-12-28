@@ -38,4 +38,23 @@ nodes:
         name: CAN0
         technology: can_fd
         max_bandwidth_mbps: 5.0
+      - id: lin0
+        name: Latch LIN Master
+        technology: lin
+        max_bandwidth_mbps: 0.0192
     description: Rear exterior lighting, latch, and powered tailgate actuator module on Rear CAN-FD.
+  - id: node-latch
+    name: Smart Latch
+    kind: actuator
+    domain: domain-body
+    voltage_v: 12
+    power_draw:
+      sleep: {current_a: 0.001}
+      standby: {power_w: 0.3}
+      normal: {power_w: 2}
+      peak: {power_w: 12}
+    ports:
+      - id: lin0
+        name: Latch LIN Slave
+        technology: lin
+        max_bandwidth_mbps: 0.0192

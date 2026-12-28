@@ -24,6 +24,10 @@ functions:
     domain: domain-body
     description: Executes lock, latch, and powered tailgate actuation commands on the Rear Body Module.
 
+  - id: fn-latch-drive
+    name: Tailgate Latch Servo
+    domain: domain-body
+
 interfaces:
   - id: if-headlamp-matrix-cmd
     name: Adaptive Headlamp Matrix Command
@@ -68,3 +72,28 @@ interfaces:
     avg_mbps: 2.5
     peak_mbps: 5.0
     description: Publishes consolidated door, lighting, and wiper status across Ethernet Backbone to Cockpit HMI and Rear ZCU.
+  - id: if-latch-request
+    name: Latch Position Request
+    kind: signal
+    producer: fn-rear-zone-io
+    consumers: [fn-latch-drive]
+    domain: domain-body
+    payload_bytes: 2
+    rate_hz: 50
+    data_elements:
+      - id: de-latch-target
+        name: Target Travel
+        type: uint
+        length_bits: 10
+        factor: 0.1
+        min: 0
+        max: 100
+        unit: "%"
+  - id: if-latch-feedback
+    name: Latch Position Feedback
+    kind: signal
+    producer: fn-latch-drive
+    consumers: [fn-rear-access-ctrl]
+    domain: domain-body
+    payload_bytes: 2
+    rate_hz: 50

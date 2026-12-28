@@ -14,3 +14,11 @@ pdus:
       - element: de-rear-lock
         start_bit: 2
         byte_order: little_endian
+  - id: pdu-headlamps
+    name: Headlamps
+    length_kind: fixed
+    length_bytes: 64
+    mappings:
+      - interface: if-headlamp-matrix-cmd
+        start_bit: 0
+        byte_order: little_endian
