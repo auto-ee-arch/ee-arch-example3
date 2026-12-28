@@ -1,5 +1,5 @@
 {
-  "$id": "https://arction.dev/schemas/v1/arction.schema.json",
+  "$id": "https://arction.dev/schemas/v2/arction.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
@@ -92,6 +92,9 @@
       "description": "Optional relative glob overrides for architecture layer YAML files.",
       "properties": {
         "allocations": {
+          "$ref": "#/definitions/StringOrVec"
+        },
+        "communication": {
           "$ref": "#/definitions/StringOrVec"
         },
         "logical": {
@@ -315,8 +318,11 @@
       "type": "object"
     },
     "schema_version": {
-      "const": 1,
-      "description": "Arction Architecture Project schema version (must be 1).",
+      "description": "Arction Architecture Project schema version (1 or 2).",
+      "enum": [
+        1,
+        2
+      ],
       "type": "integer"
     }
   },

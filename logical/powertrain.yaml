@@ -34,6 +34,23 @@ interfaces:
       - fn-vcu-coordinator
     payload_bytes: 64
     rate_hz: 1300.0
+    data_elements:
+      - id: de-motor-torque
+        name: Actual Motor Torque
+        type: int
+        length_bits: 16
+        unit: N·m
+        factor: 0.1
+        min: -1200
+        max: 1200
+      - id: de-inverter-temperature
+        name: Inverter Temperature
+        type: uint
+        length_bits: 8
+        unit: °C
+        offset: -40
+        min: -40
+        max: 180
     overhead_factor: 1.35
     description: High-rate inverter status and torque feedback traversing Front CAN-FD and Ethernet Backbone to CCU.
   - id: if-bms-cell-status

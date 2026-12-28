@@ -1,5 +1,5 @@
 {
-  "$id": "https://arction.dev/schemas/v1/logical.schema.json",
+  "$id": "https://arction.dev/schemas/v2/logical.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
@@ -30,6 +30,56 @@
       },
       "type": "object"
     },
+    "DataElement": {
+      "additionalProperties": false,
+      "properties": {
+        "enum": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "factor": {
+          "type": "number"
+        },
+        "id": {
+          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "type": "string"
+        },
+        "length_bits": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "name": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "offset": {
+          "type": "number"
+        },
+        "type": {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "length_bits"
+      ],
+      "type": "object"
+    },
     "Interface": {
       "additionalProperties": false,
       "allOf": [
@@ -46,6 +96,9 @@
           },
           "then": {
             "dependencies": {
+              "avg_mbps": [
+                "peak_mbps"
+              ],
               "bandwidth_mbps": {
                 "properties": {
                   "overhead_factor": false,
@@ -60,13 +113,21 @@
               "payload_bytes": [
                 "rate_hz"
               ],
+              "peak_mbps": {
+                "properties": {
+                  "avg_mbps": true,
+                  "bandwidth_mbps": false,
+                  "overhead_factor": false,
+                  "payload_bytes": false,
+                  "rate_hz": false
+                },
+                "required": [
+                  "avg_mbps"
+                ]
+              },
               "rate_hz": [
                 "payload_bytes"
               ]
-            },
-            "properties": {
-              "avg_mbps": false,
-              "peak_mbps": false
             }
           }
         },
@@ -91,6 +152,7 @@
               }
             },
             "properties": {
+              "data_elements": false,
               "overhead_factor": false,
               "payload_bytes": false,
               "rate_hz": false
@@ -100,7 +162,7 @@
       ],
       "properties": {
         "avg_mbps": {
-          "description": "Average bandwidth profile in megabits per second (Mbps) for Service Interfaces.",
+          "description": "Average bandwidth profile in megabits per second (Mbps) for Services or v2 media Signals.",
           "minimum": 0.0,
           "type": "number"
         },
@@ -113,6 +175,12 @@
           "description": "Consumer LogicalFunction IDs subscribing to this Interface.",
           "items": {
             "$ref": "#/definitions/SlugId"
+          },
+          "type": "array"
+        },
+        "data_elements": {
+          "items": {
+            "$ref": "#/definitions/DataElement"
           },
           "type": "array"
         },
@@ -160,7 +228,7 @@
           "type": "integer"
         },
         "peak_mbps": {
-          "description": "Peak bandwidth profile in megabits per second (Mbps) for Service Interfaces.",
+          "description": "Peak bandwidth profile in megabits per second (Mbps) for Services or v2 media Signals.",
           "minimum": 0.0,
           "type": "number"
         },

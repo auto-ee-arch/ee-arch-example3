@@ -1,6 +1,6 @@
-schema_version: 1
+schema_version: 2
 project:
-  id: ee-arch-example2
+  id: ee-arch-example3
   name: Central Compute + Front/Rear Zonal E/E Reference Architecture
   description: >-
     Official Arction reference Architecture Project modeling a next-generation

@@ -45,6 +45,16 @@ interfaces:
       - fn-rear-access-ctrl
     payload_bytes: 32
     rate_hz: 500.0
+    data_elements:
+      - id: de-tailgate-command
+        name: Tailgate Command
+        type: uint
+        length_bits: 2
+        enum: {"0": Idle, "1": Open, "2": Close, "3": Stop}
+      - id: de-rear-lock
+        name: Rear Lock Request
+        type: bool
+        length_bits: 1
     overhead_factor: 1.35
     description: Periodic tailgate, lock, and rear light control frames over Rear CAN-FD.
   - id: if-vehicle-body-state

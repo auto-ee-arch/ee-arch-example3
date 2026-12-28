@@ -1,0 +1,14 @@
+pdus:
+  - id: pdu-rear-access
+    name: Rear Access Command
+    length_kind: fixed
+    length_bytes: 32
+    secoc:
+      reserved_bits: 64
+    mappings:
+      - element: de-tailgate-command
+        start_bit: 0
+        byte_order: little_endian
+      - element: de-rear-lock
+        start_bit: 2
+        byte_order: little_endian

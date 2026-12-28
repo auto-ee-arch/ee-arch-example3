@@ -4,7 +4,9 @@ Official **Arction** reference **Architecture Project** modeling a realistic **C
 
 ## Reviewing the architecture
 
-The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example still uses `schema_version: 1` and the original project ID `ee-arch-example2`.
+The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example uses `schema_version: 2` and project ID `ee-arch-example3`. Use a v2-capable CLI and viewer from the same build.
+
+In the Explorer, expand **Interfaces** and select `de-motor-torque` under `if-torque-telemetry`. The [powertrain PDU](communication/powertrain.yaml) places torque at bit 0 and temperature at bit 16. The [body PDU](communication/body.yaml) includes a two-bit tailgate command. The [camera PDU](communication/adas.yaml) carries an opaque variable-length video payload.
 
 In **Communication Topology**, select **Automotive Ethernet 10G Backbone** in the Networks bar or `net-eth-backbone` in the Explorer. Under **Protocol & Timing Constraints**, follow VLAN 10 and queue 6 to `if-front-camera-stream`. Its 20 ms maximum latency is a declared requirement. The bandwidth budget accounts for 450 Mbps of peak camera traffic on each traversed link. Both CAN-FD buses declare 500 kbps arbitration and 5000 kbps data rates, with explicit 5 Mbps budgets.
 
@@ -67,8 +69,9 @@ ee-arch-example3/
 │   ├── body.yaml
 │   ├── cockpit.yaml
 │   └── powertrain.yaml
+├── communication/                # Domain-owned PDUs and SignalMappings
 ├── physical/
-│   ├── nodes/                    # CCU, Zone Controllers, PDUs, sensors, displays, ECUs
+│   ├── nodes/                    # CCU, Zone Controllers, power distribution units, sensors, displays, ECUs
 │   ├── networks/                 # 10G Ethernet backbone and Front/Rear CAN-FD buses
 │   └── power/                    # 48V primary/backup rails and 12V cascading eFuses
 ├── allocations/                  # FunctionAllocations and explicit InterfaceRoutes
@@ -93,7 +96,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use the matching Arction development build for local validation and schema generation. The GitHub workflows still use the published `v1.0.0` release.
+Use the matching Arction development build for local validation and schema generation. The GitHub workflows still pin `v1.0.0`, which cannot load schema v2. The PR and Pages workflows described below require a v2-capable release before they can run successfully on this branch.
 
 Open the project in Desktop or build the Pages viewer locally. Under **Budget**, **Problems (2)** lists the two intentional warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
