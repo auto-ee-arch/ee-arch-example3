@@ -33,17 +33,13 @@
       ],
       "properties": {
         "domain": {
-          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
-          "type": "string"
+          "$ref": "#/definitions/SlugId"
         },
         "e2e": {
           "$ref": "#/definitions/Protection"
         },
         "id": {
-          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
-          "type": "string"
+          "$ref": "#/definitions/SlugId"
         },
         "length_bytes": {
           "minimum": 1,
@@ -70,9 +66,7 @@
           "type": "string"
         },
         "owner": {
-          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
-          "type": "string"
+          "$ref": "#/definitions/SlugId"
         },
         "secoc": {
           "$ref": "#/definitions/Protection"
@@ -126,14 +120,10 @@
           ]
         },
         "element": {
-          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
-          "type": "string"
+          "$ref": "#/definitions/SlugId"
         },
         "interface": {
-          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
-          "type": "string"
+          "$ref": "#/definitions/SlugId"
         },
         "start_bit": {
           "minimum": 0,
@@ -145,6 +135,11 @@
         "byte_order"
       ],
       "type": "object"
+    },
+    "SlugId": {
+      "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "type": "string"
     }
   },
   "description": "Schema v2 PDUs with SignalMappings and optional protection reservations.",

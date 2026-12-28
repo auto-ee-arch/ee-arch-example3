@@ -43,9 +43,7 @@
           "type": "number"
         },
         "id": {
-          "description": "Globally unique lowercase slug identifier (ASCII lowercase letters, digits, '-', or '_', starting with a letter or digit).",
-          "pattern": "^[a-z0-9][a-z0-9_-]*$",
-          "type": "string"
+          "$ref": "#/definitions/SlugId"
         },
         "length_bits": {
           "minimum": 1,
