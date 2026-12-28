@@ -1,5 +1,5 @@
 {
-  "$id": "https://arction.dev/schemas/v1/networks.schema.json",
+  "$id": "https://arction.dev/schemas/v2/networks.schema.json",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
@@ -279,7 +279,7 @@
       "type": "string"
     }
   },
-  "description": "Communication Networks (Ethernet, CAN-FD, CAN, LIN) and physical/logical Links connecting Nodes.",
+  "description": "Communication Networks (Ethernet, CAN-FD, CAN, LIN) and physical/logical Links connecting Nodes. Define schema v2 PDUs separately in communication/.",
   "properties": {
     "links": {
       "description": "Communication Links attaching Nodes to a Network or directly to another Node.",

@@ -53,7 +53,7 @@ interfaces:
     priority: 6
     vlan_id: 10
     name: Front Camera Video Stream
-    kind: service
+    kind: signal
     domain: domain-adas
     producer: fn-camera-capture
     consumers:

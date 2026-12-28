@@ -4,6 +4,9 @@
 /allocations/body.yaml @arction-example/body
 /allocations/cockpit.yaml @arction-example/cockpit
 /allocations/powertrain.yaml @arction-example/powertrain
+/communication/adas.yaml @arction-example/adas
+/communication/body.yaml @arction-example/body
+/communication/powertrain.yaml @arction-example/powertrain
 /logical/adas.yaml @arction-example/adas
 /logical/body.yaml @arction-example/body
 /logical/cockpit.yaml @arction-example/cockpit

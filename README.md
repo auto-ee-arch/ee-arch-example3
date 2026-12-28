@@ -4,7 +4,9 @@ Official **Arction** reference **Architecture Project** modeling a realistic **C
 
 ## Reviewing the architecture
 
-The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example still uses `schema_version: 1` and the original project ID `ee-arch-example2`.
+The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example uses `schema_version: 2` and project ID `ee-arch-example3`. Use a v2-capable CLI and viewer from the same build.
+
+In the Explorer, expand **Interfaces** and select `de-motor-torque` under `if-torque-telemetry`. The [powertrain PDU](communication/powertrain.yaml) places torque at bit 0 and temperature at bit 16. The [body PDU](communication/body.yaml) includes a two-bit tailgate command. The [camera PDU](communication/adas.yaml) carries an opaque variable-length video payload.
 
 In **Communication Topology**, select **Automotive Ethernet 10G Backbone** in the Networks bar or `net-eth-backbone` in the Explorer. Under **Protocol & Timing Constraints**, follow VLAN 10 and queue 6 to `if-front-camera-stream`. Its 20 ms maximum latency is a declared requirement. The bandwidth budget accounts for 450 Mbps of peak camera traffic on each traversed link. Both CAN-FD buses declare 500 kbps arbitration and 5000 kbps data rates, with explicit 5 Mbps budgets.
 
@@ -67,8 +69,9 @@ ee-arch-example3/
 │   ├── body.yaml
 │   ├── cockpit.yaml
 │   └── powertrain.yaml
+├── communication/                # Domain-owned PDUs and SignalMappings
 ├── physical/
-│   ├── nodes/                    # CCU, Zone Controllers, PDUs, sensors, displays, ECUs
+│   ├── nodes/                    # CCU, Zone Controllers, power distribution units, sensors, displays, ECUs
 │   ├── networks/                 # 10G Ethernet backbone and Front/Rear CAN-FD buses
 │   └── power/                    # 48V primary/backup rails and 12V cascading eFuses
 ├── allocations/                  # FunctionAllocations and explicit InterfaceRoutes
@@ -93,7 +96,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use the matching Arction development build for local validation and schema generation. The GitHub workflows still use the published `v1.0.0` release.
+Use Arction `v2.0.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.0.0`.
 
 Open the project in Desktop or build the Pages viewer locally. Under **Budget**, **Problems (2)** lists the two intentional warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
@@ -117,7 +120,7 @@ Opening this repository in VS Code with the [YAML extension (`redhat.vscode-yaml
 
 ## Pull Request Governance
 
-Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v1.0.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
+Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.0.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
 - Updates a single PR comment with the two intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
@@ -125,7 +128,7 @@ Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.gi
 
 ## GitHub Pages Viewer Deployment
 
-Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v1.0.0`) with zero Rust or Node.js toolchain installation:
+Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.0.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
 - Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.
