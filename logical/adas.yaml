@@ -69,7 +69,7 @@ interfaces:
     consumers:
       - fn-sensor-fusion
     payload_bytes: 64
-    rate_hz: 2400.0
+    rate_hz: 250.0
     overhead_factor: 1.35
     description: Periodic front radar track frames traversing Front CAN-FD, Front ZCU gateway, and Ethernet Backbone.
   - id: if-rear-radar-tracks

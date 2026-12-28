@@ -15,3 +15,7 @@ function_allocations:
     function: fn-rear-access-ctrl
     node: node-rear-body-module
     domain: domain-body
+  - id: alloc-latch-drive
+    function: fn-latch-drive
+    node: node-latch
+    domain: domain-body

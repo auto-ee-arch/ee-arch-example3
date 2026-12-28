@@ -12,6 +12,14 @@ In Desktop, select `pdu-rear-access` and choose **Bit Layout…**. Bytes 22–23
 
 In **Communication Topology**, select **Automotive Ethernet 10G Backbone** in the Networks bar or `net-eth-backbone` in the Explorer. Under **Protocol & Timing Constraints**, follow VLAN 10 and queue 6 to `if-front-camera-stream`. Its 20 ms maximum latency is a declared requirement. The bandwidth budget accounts for 450 Mbps of peak camera traffic on each traversed link. Both CAN-FD buses declare 500 kbps arbitration and 5000 kbps data rates, with explicit 5 Mbps budgets.
 
+### Following the tailgate request through the gateway
+
+Open **Communication Matrix → CAN/CAN-FD** and choose **Rear Zone CAN-FD Bus**. Select [Frame 0x108](communication/can-fd.yaml) to inspect the 10-bit target travel request. The rear ZCU sends it to the rear body module. Switch to **LIN** and select [Frame 16](communication/latch.yaml). The module now publishes the same `pdu-latch-request` to the smart latch. The Network changes the Frame’s Owner from Platform to Body.
+
+The [Tailgate LIN bus](physical/networks/latch.yaml) runs at 19.2 kbit/s. Each 20 ms cycle includes a 10 ms command slot and a 10 ms feedback slot. Two 64-bit transmissions per cycle consume 6.4 kbit/s, or **33.3%** of the bus. Select **Latch Control Loop** to see the slot order. In a disposable Desktop copy, shorten the first slot to 4 ms and save to see `lin_slot_too_short`.
+
+The front radar publishes one 64-byte Frame every 4 ms (250 Hz). The CAN-FD budgets include nominal arbitration, the faster data phase, CRC and conservative stuffing. Front and rear utilization are **76.3%** and **54.2%** respectively.
+
 ### Inspecting VLAN membership
 
 The canvas shows the switch inside the CCU and four physical backbone Links. The Ethernet Network groups these Links and holds the VLAN catalog. Selecting it highlights the devices and ports on the backbone. The dedicated camera Link and shared CAN-FD buses stay visible but dimmed.
@@ -57,7 +65,7 @@ For a negative test in a disposable copy, set `allowed_vlans: [10]` on the displ
   - Dual 48V rails (`rail-48v-primary`, `rail-48v-backup`) feeding `node-pdu-primary` and `node-pdu-secondary` with N-1 worst-case 100% redundant feeds to `node-zcu-front`, `node-zcu-rear`, and `node-ccu`.
   - Multi-level 48V → 12V DC-DC cascading (`efficiency: 0.94` for CCU, `0.92` for Zone Controller eFuse outputs) and per-mode (`sleep`, `standby`, `normal`, `peak`) dark-current limits (`mode_limits`).
 - **Intentional Near-Threshold `Warning` Hotspots**:
-  - `net-canfd-front`: **76.3%** bandwidth utilization (`3.81704 / 5 Mbps`, exceeding the `70.0%` network warning threshold while staying below `85.0%` error).
+  - `net-canfd-front`: **76.3%** bandwidth utilization (`3.8163 / 5 Mbps`, exceeding the `70.0%` network warning threshold while staying below `85.0%` error).
   - `node-ccu / part-adas-soc`: **76.0%** NPU utilization (`152.0 / 200.0 TOPS`, exceeding the `70.0%` compute warning threshold while staying below `90.0%` error).
 
 ## Repository Layout
@@ -71,10 +79,10 @@ ee-arch-example3/
 │   ├── body.yaml
 │   ├── cockpit.yaml
 │   └── powertrain.yaml
-├── communication/                # Domain-owned PDUs and SignalMappings
+├── communication/                # PDUs, SignalMappings, bus Frames and the LIN ScheduleTable
 ├── physical/
 │   ├── nodes/                    # CCU, Zone Controllers, power distribution units, sensors, displays, ECUs
-│   ├── networks/                 # 10G Ethernet backbone and Front/Rear CAN-FD buses
+│   ├── networks/                 # Ethernet backbone, zonal CAN-FD buses and tailgate LIN
 │   └── power/                    # 48V primary/backup rails and 12V cascading eFuses
 ├── allocations/                  # FunctionAllocations and explicit InterfaceRoutes
 ├── .arction/schemas/             # Exported Draft-07 JSON Schemas (from arction-cli)
@@ -98,7 +106,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use Arction `v2.0.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.0.0`.
+Use Arction `v2.1.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.1.0`.
 
 Open the project in Desktop or build the Pages viewer locally. Under **Budget**, **Problems (2)** lists the two intentional warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
@@ -122,7 +130,7 @@ Opening this repository in VS Code with the [YAML extension (`redhat.vscode-yaml
 
 ## Pull Request Governance
 
-Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.0.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
+Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.1.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
 - Updates a single PR comment with the two intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
@@ -130,7 +138,7 @@ Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.gi
 
 ## GitHub Pages Viewer Deployment
 
-Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.0.0`) with zero Rust or Node.js toolchain installation:
+Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.1.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
 - Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.
