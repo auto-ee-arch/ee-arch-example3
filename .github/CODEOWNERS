@@ -9,6 +9,7 @@
 /communication/can-fd.yaml @arction-example/ee-platform
 /communication/latch.yaml @arction-example/body
 /communication/powertrain.yaml @arction-example/powertrain
+/communication/sockets.yaml @arction-example/ee-platform
 /logical/adas.yaml @arction-example/adas
 /logical/body.yaml @arction-example/body
 /logical/cockpit.yaml @arction-example/cockpit

@@ -20,6 +20,16 @@ The [Tailgate LIN bus](physical/networks/latch.yaml) runs at 19.2 kbit/s. Each 2
 
 The front radar publishes one 64-byte Frame every 4 ms (250 Hz). The CAN-FD budgets include nominal arbitration, the faster data phase, CRC and conservative stuffing. Front and rear utilization are **76.3%** and **54.2%** respectively.
 
+### Inspecting Ethernet SocketConnections
+
+The Ethernet backbone in [backbone.yaml](physical/networks/backbone.yaml) declares CIDR subnets for its VLANs (`10.10.0.0/24` ADAS, `10.20.0.0/24` Cockpit, `10.30.0.0/24` Diagnostics). Open **Communication Matrix → Socket (UDP/TCP)** to inspect [sockets.yaml](communication/sockets.yaml):
+
+- **Front Camera Video UDP** (`sock-camera-video`) packs the continuous variable-length `pdu-camera-video` stream from `node-front-camera` (`10.10.0.30:dynamic`) to `node-ccu` (`10.10.0.10:5000`) on VLAN 10 / PCP 6 without double-counting its 320/450 Mbps profile.
+- **Front / Rear Zonal Telemetry UDP** (`sock-front-zonal-telemetry`, `sock-rear-zonal-telemetry`) pack gatewayed radar, inverter, and BMS PDUs into multi-PDU UDP sockets from `node-zcu-front` (`10.10.0.20`) and `node-zcu-rear` (`10.10.0.21`) to `node-ccu`.
+- **Motion & Power Control TCP** (`sock-motion-control-tcp`) carries `pdu-motion-request` and `pdu-power-limit` over a `server · persistent` TCP connection from `node-ccu:30500` to `node-zcu-front:dynamic`.
+
+`net-eth-backbone` reports `partially_packed` as a Warning because the two Service Interfaces (`if-display-video`, `if-vehicle-body-state`) remain on v1 estimates until `ServiceBindings` are added.
+
 ### Inspecting VLAN membership
 
 The canvas shows the switch inside the CCU and four physical backbone Links. The Ethernet Network groups these Links and holds the VLAN catalog. Selecting it highlights the devices and ports on the backbone. The dedicated camera Link and shared CAN-FD buses stay visible but dimmed.
