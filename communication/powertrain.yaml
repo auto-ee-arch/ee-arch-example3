@@ -10,5 +10,5 @@ pdus:
         start_bit: 0
         byte_order: little_endian
       - element: de-inverter-temperature
-        start_bit: 16
+        start_bit: 16 # Temperature follows the torque word
         byte_order: little_endian
