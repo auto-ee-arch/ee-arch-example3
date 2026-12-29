@@ -64,3 +64,12 @@ links:
     max_bandwidth_mbps: 1000.0
     domain: domain-adas
     description: Dedicated 1000BASE-T1 point-to-point sensor link from Front ADAS Camera into Front ZCU.
+  - id: link-diag-tester-backbone
+    name: Diagnostic Tester to Ethernet Switch
+    from_node: node-diag-tester
+    from_port: eth0
+    to_node: node-eth-switch
+    to_port: p5
+    max_bandwidth_mbps: 100.0
+    domain: domain-platform
+    description: 100BASE-TX DoIP diagnostic service link connecting the OBD-II Tester to Central Ethernet Switch port P5.

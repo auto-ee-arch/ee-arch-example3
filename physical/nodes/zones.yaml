@@ -33,6 +33,15 @@ nodes:
         name: CAN0
         technology: can_fd
         max_bandwidth_mbps: 5.0
+    diagnostics:
+      role: edge
+      doip:
+        logical_address: 0x0200
+        routing_activation: [default]
+      uds:
+        services: ["0x10", "0x11", "0x22", "0x27", "0x34", "0x36", "0x37", "0x3E"]
+        sessions: [default, extended, programming]
+        security_levels: [level_1, programming]
     description: Dual-fed 48V Front Zone Controller bridging Front CAN-FD and Front Camera Ethernet to the backbone while distributing 12V eFuse power.
   - id: node-zcu-rear
     name: Rear Zone Controller (ZCU-R)
@@ -63,6 +72,15 @@ nodes:
         name: CAN0
         technology: can_fd
         max_bandwidth_mbps: 5.0
+    diagnostics:
+      role: edge
+      doip:
+        logical_address: 0x0201
+        routing_activation: [default]
+      uds:
+        services: ["0x10", "0x11", "0x22", "0x27", "0x34", "0x36", "0x37", "0x3E"]
+        sessions: [default, extended, programming]
+        security_levels: [level_1, programming]
     description: Dual-fed 48V Rear Zone Controller bridging Rear CAN-FD to the Ethernet backbone and distributing 12V eFuse power to rear loads.
   - id: node-pdu-primary
     name: Primary 48V Smart PDU

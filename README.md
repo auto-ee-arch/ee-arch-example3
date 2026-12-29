@@ -35,6 +35,14 @@ Both cross-Node **Service** Interfaces on `net-eth-backbone` are bound in [servi
 - **Communication Matrix → SOME/IP**: **Composited Cockpit Display SOME/IP** (`sb-display-video-someip`, owned by Cockpit via `fn-cluster-hmi`) binds `if-display-video` on VLAN 20 (`10.20.0.10:30510` → `10.20.0.40:dynamic`) with Service/Instance `0x1001 / 0x0001` (`v1.0`), SOME/IP-SD (`224.244.224.245:30490`), method `SetDisplayLayout`, event `CompositedFrameStream`, field `BacklightLevel`, and multicast eventgroup `DisplayVideoEvents` (`239.20.0.1:30511`) whose member bandwidths sum to `280 / 420 Mbps`.
 - **Communication Matrix → DDS**: **Vehicle Body & Comfort State DDS** (`sb-vehicle-body-state-dds`, owned by Body via `fn-front-zone-io`) binds `if-vehicle-body-state` on VLAN 10 (`10.10.0.20:7400` → `node-ccu` and `node-zcu-rear`, sharing each Node’s VLAN 10 IP with `sockets.yaml`) in DDS Domain `0` with topics `Vehicle/DoorAndLockState` and `Vehicle/LightingAndWiperState` demonstrating RxO-compatible multi-consumer DataReader QoS and topic bandwidth sums matching `2.5 / 5.0 Mbps`.
 
+### Inspecting Vehicle Diagnostics (DoIP, CAN-TP, UDS)
+
+Vehicle diagnostics are modeled as per-Node `diagnostics{}` blocks plus an ordinary `ecu` **Tester** (`node-diag-tester` in [diagnostics.yaml](physical/nodes/diagnostics.yaml), wired to Central Ethernet Switch port `p5` via `link-diag-tester-backbone`). Open **Communication Matrix → Diagnostics** to inspect:
+
+- **DoIP Gateway, Edges, and Ethernet Targets**: `node-diag-tester` (`tester`, `0x0E00`), `node-ccu` (`gateway`, `0x0100`), `node-zcu-front` (`edge`, `0x0200`), `node-zcu-rear` (`edge`, `0x0201`), `node-ivi-display` (`node`, `0x0300`), and `node-front-camera` (`node`, `0x0310`).
+- **CAN-TP Targets & Derived UDS CAN Rows**: Front CAN-FD targets (`node-front-radar` `0x710/0x718`, `node-inverter-ecu` `0x720/0x728`, `node-front-lighting` `0x730/0x738`) translated via `node-zcu-front` (`edge`), and Rear CAN-FD targets (`node-rear-radar` `0x740/0x748`, `node-bms-ecu` `0x750/0x758`, `node-rear-body-module` `0x760/0x768`) translated via `node-zcu-rear` (`edge`)—all sharing functional broadcast `0x7DF` and collision-free against authored Frames `0x100..0x108`, with zero impact on network bandwidth Budgets.
+- **Explicit `DiagnosticRoute`**: [`droute-inverter-ecu`](allocations/diagnostics.yaml) pins the path from `node-diag-tester` to `node-inverter-ecu` and inherits Owner `team-powertrain` from `node-inverter-ecu`’s Domain.
+
 ### Inspecting VLAN membership
 
 The canvas shows the switch inside the CCU and four physical backbone Links. The Ethernet Network groups these Links and holds the VLAN catalog. Selecting it highlights the devices and ports on the backbone. The dedicated camera Link and shared CAN-FD buses stay visible but dimmed.
@@ -58,7 +66,7 @@ To inspect the configuration in Desktop, select `node-eth-switch` and open **Man
 | p2 | Rear ZCU | 10 ADAS | — | 10 |
 | p3 | Cockpit display | 20 Cockpit | — | No extra restriction |
 | p4 | Reserved gateway expansion | 30 Diagnostics | — | Unwired |
-| p5 | Reserved service port | — | — | Unwired |
+| p5 | Diagnostic Tester (`node-diag-tester`) | — | — | 100BASE-TX DoIP service link |
 
 To assign a VLAN to the remaining unconfigured port p5, choose the backbone in **VLAN Network** and select an existing PVID. Queue 6 remains a separate priority constraint for the camera stream.
 
@@ -99,7 +107,7 @@ ee-arch-example3/
 │   ├── nodes/                    # CCU, Zone Controllers, power distribution units, sensors, displays, ECUs
 │   ├── networks/                 # Ethernet backbone, zonal CAN-FD buses and tailgate LIN
 │   └── power/                    # 48V primary/backup rails and 12V cascading eFuses
-├── allocations/                  # FunctionAllocations and explicit InterfaceRoutes
+├── allocations/                  # FunctionAllocations, explicit InterfaceRoutes, and DiagnosticRoutes
 ├── .arction/schemas/             # Exported Draft-07 JSON Schemas (from arction-cli)
 ├── .vscode/settings.json         # VS Code YAML schema bindings for autocomplete & validation
 └── .github/
@@ -121,7 +129,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use Arction `v2.3.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.3.0`.
+Use Arction `v2.4.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.4.0`.
 
 Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (2)** lists only the two intentional near-threshold warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
@@ -145,7 +153,7 @@ Opening this repository in VS Code with the [YAML extension (`redhat.vscode-yaml
 
 ## Pull Request Governance
 
-Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.3.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
+Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.4.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
 - Updates a single PR comment with the two intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
@@ -153,7 +161,7 @@ Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.gi
 
 ## GitHub Pages Viewer Deployment
 
-Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.3.0`) with zero Rust or Node.js toolchain installation:
+Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.4.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
 - Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.

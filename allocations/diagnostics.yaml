@@ -1,0 +1,9 @@
+diagnostic_routes:
+  - id: droute-inverter-ecu
+    tester: node-diag-tester
+    target: node-inverter-ecu
+    path:
+      - link-diag-tester-backbone
+      - link-zcu-front-backbone
+      - link-zcu-front-canfd
+      - link-inverter-canfd

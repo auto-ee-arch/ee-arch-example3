@@ -18,6 +18,15 @@ nodes:
         name: CAN0
         technology: can_fd
         max_bandwidth_mbps: 5.0
+    diagnostics:
+      role: node
+      cantp:
+        physical_request_id: 0x730
+        functional_request_id: 0x7DF
+        response_id: 0x738
+      uds:
+        services: ["0x10", "0x22", "0x2E", "0x3E"]
+        sessions: [default, extended]
     description: Adaptive matrix LED headlamp assembly controlled over Front CAN-FD.
   - id: node-rear-body-module
     name: Rear Tailgate & Lighting Module
@@ -42,6 +51,15 @@ nodes:
         name: Latch LIN Master
         technology: lin
         max_bandwidth_mbps: 0.0192
+    diagnostics:
+      role: node
+      cantp:
+        physical_request_id: 0x760
+        functional_request_id: 0x7DF
+        response_id: 0x768
+      uds:
+        services: ["0x10", "0x22", "0x2E", "0x3E"]
+        sessions: [default, extended]
     description: Rear exterior lighting, latch, and powered tailgate actuator module on Rear CAN-FD.
   - id: node-latch
     name: Smart Latch
