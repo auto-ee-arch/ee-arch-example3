@@ -4,9 +4,9 @@ networks:
     technology: automotive_ethernet_10g
     ethernet:
       vlans:
-        - {id: 10, name: ADAS}
-        - {id: 20, name: Cockpit}
-        - {id: 30, name: Diagnostics}
+        - {id: 10, name: ADAS, subnet: 10.10.0.0/24}
+        - {id: 20, name: Cockpit, subnet: 10.20.0.0/24}
+        - {id: 30, name: Diagnostics, subnet: 10.30.0.0/24}
       queues:
         - {id: 6, name: Camera, vlan_id: 10}
     topology: switched
