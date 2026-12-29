@@ -9,7 +9,7 @@ nodes:
         technology: ethernet
         phy: 100BASE-TX
         max_bandwidth_mbps: 100.0
-        description: 100BASE-TX DoIP service interface connected to Central Ethernet Switch P5.
+        description: 100BASE-TX DoIP service port connected to Central Ethernet Switch P5.
     diagnostics:
       role: tester
       doip:
