@@ -123,7 +123,7 @@ ee-arch-example3/
 
 Use Arction `v2.3.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.3.0`.
 
-Open the project in Desktop or build the Pages viewer locally. Under **Budget**, **Problems (2)** lists the two intentional warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
+Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (2)** lists only the two intentional near-threshold warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
 ```bash
 # Run full structural, ownership, network, power, and compute budget checks
