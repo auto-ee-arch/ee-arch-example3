@@ -7,7 +7,7 @@ project:
     Central Compute + Front/Rear Zonal vehicle E/E architecture across ADAS,
     Cockpit, Body, and Powertrain domains with 10G Ethernet backbone, CAN-FD
     zonal buses, 48V/12V cascading and dual-redundant N-1 power distribution,
-    multi-partition central compute, and two intentional ~75% warning hotspots.
+    multi-partition central compute, and three intentional near-threshold warning hotspots.
 power_modes:
   - sleep
   - standby
@@ -27,3 +27,7 @@ budgets:
   compute:
     warning_pct: 70.0
     error_pct: 90.0
+  reprogramming:
+    efficiency: 0.5
+    warning_pct: 80.0
+    error_pct: 100.0
