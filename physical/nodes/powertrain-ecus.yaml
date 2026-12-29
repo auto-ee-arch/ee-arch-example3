@@ -32,6 +32,9 @@ nodes:
         services: ["0x10", "0x11", "0x22", "0x27", "0x34", "0x36", "0x37", "0x3E"]
         sessions: [default, extended, programming]
         security_levels: [level_1, programming]
+      reprogramming:
+        image_mb: 24.0
+        max_time_min: 1.5
     description: Low-voltage control electronics for the primary electric traction inverter on Front CAN-FD.
   - id: node-bms-ecu
     name: Battery Management System (BMS) ECU
@@ -66,4 +69,7 @@ nodes:
         services: ["0x10", "0x11", "0x22", "0x27", "0x34", "0x36", "0x37", "0x3E"]
         sessions: [default, extended, programming]
         security_levels: [level_1, programming]
+      reprogramming:
+        image_mb: 12.0
+        max_time_min: 1.5
     description: High-voltage battery monitoring and contactor control ECU on Rear CAN-FD.

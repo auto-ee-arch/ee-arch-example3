@@ -29,4 +29,7 @@ nodes:
         services: ["0x10", "0x22", "0x2E", "0x34", "0x36", "0x37", "0x3E"]
         sessions: [default, extended, programming]
         security_levels: [level_1]
+      reprogramming:
+        image_mb: 600.0
+        max_time_min: 5.0
     description: Pillar-to-pillar instrument cluster and infotainment display driven over the Ethernet backbone.

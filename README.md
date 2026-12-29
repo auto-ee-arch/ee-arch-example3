@@ -42,6 +42,7 @@ Vehicle diagnostics are modeled as per-Node `diagnostics{}` blocks plus an ordin
 - **DoIP Gateway, Edges, and Ethernet Targets**: `node-diag-tester` (`tester`, `0x0E00`), `node-ccu` (`gateway`, `0x0100`), `node-zcu-front` (`edge`, `0x0200`), `node-zcu-rear` (`edge`, `0x0201`), `node-ivi-display` (`node`, `0x0300`), and `node-front-camera` (`node`, `0x0310`).
 - **CAN-TP Targets & Derived UDS CAN Rows**: Front CAN-FD targets (`node-front-radar` `0x710/0x718`, `node-inverter-ecu` `0x720/0x728`, `node-front-lighting` `0x730/0x738`) translated via `node-zcu-front` (`edge`), and Rear CAN-FD targets (`node-rear-radar` `0x740/0x748`, `node-bms-ecu` `0x750/0x758`, `node-rear-body-module` `0x760/0x768`) translated via `node-zcu-rear` (`edge`)—all sharing functional broadcast `0x7DF` and collision-free against authored Frames `0x100..0x108`, with zero impact on network bandwidth Budgets.
 - **Explicit `DiagnosticRoute`**: [`droute-inverter-ecu`](allocations/diagnostics.yaml) pins the path from `node-diag-tester` to `node-inverter-ecu` and inherits Owner `team-powertrain` from `node-inverter-ecu`’s Domain.
+- **Diagnostic Paths Overlay & Reprogramming Budget**: Toggle **Diagnostic Paths** on **Communication Topology** (Desktop or Pages) to highlight `node-diag-tester`, the `gateway`/`edge` translation nodes (`node-ccu`, `node-zcu-front`, `node-zcu-rear`), and target paths with click-to-trace focus. Under **Budget → Reprogramming Budget** (configured with `efficiency: 0.5`, `warning_pct: 80%`, `error_pct: 100%` in [arction.yaml](arction.yaml)), six DoIP and CAN-TP targets are sized against their nominal path bottleneck (`link-diag-tester-backbone` @ `100 Mbps` for Ethernet targets and `net-canfd-front` / `net-canfd-rear` @ `5 Mbps` for CAN-FD targets)—including `node-ccu` (`6.40 / 10.00 min`, `64.0%`, `ok`), `node-ivi-display` (`1.60 / 5.00 min`, `32.0%`, `ok`), `node-zcu-front` / `node-zcu-rear` (`0.26 / 2.00 min`, `12.8%`, `ok`), `node-bms-ecu` (`0.64 / 1.50 min`, `42.7%`, `ok`), and `node-inverter-ecu` (`1.28 / 1.50 min`, `85.3%`, intentional near-threshold `warning`) with zero leakage into driving-state network bandwidth Budgets.
 
 ### Inspecting VLAN membership
 
@@ -90,6 +91,7 @@ For a negative test in a disposable copy, set `allowed_vlans: [10]` on the displ
 - **Intentional Near-Threshold `Warning` Hotspots**:
   - `net-canfd-front`: **76.3%** bandwidth utilization (`3.8163 / 5 Mbps`, exceeding the `70.0%` network warning threshold while staying below `85.0%` error).
   - `node-ccu / part-adas-soc`: **76.0%** NPU utilization (`152.0 / 200.0 TOPS`, exceeding the `70.0%` compute warning threshold while staying below `90.0%` error).
+  - `node-inverter-ecu` (**Reprogramming Budget**): **85.3%** flashing-time utilization (`1.28 / 1.50 min` for a `24 MB` image over `net-canfd-front` at `5 Mbps` nominal / `0.5` efficiency, exceeding the `80.0%` warning threshold while staying below `100.0%` error).
 
 ## Repository Layout
 
@@ -131,7 +133,7 @@ ee-arch-example3/
 
 Use Arction `v2.4.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.4.0`.
 
-Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (2)** lists only the two intentional near-threshold warnings. Select `network_budget_warning` to inspect `net-canfd-front` or `compute_partition_budget_warning` to inspect `part-adas-soc`. The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
+Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (3)** lists only the three intentional near-threshold warnings (`network_budget_warning` on `net-canfd-front`, `compute_partition_budget_warning` on `part-adas-soc`, and `reprogramming_budget_warning` on `node-inverter-ecu`). The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
 ```bash
 # Run full structural, ownership, network, power, and compute budget checks

@@ -27,3 +27,7 @@ budgets:
   compute:
     warning_pct: 70.0
     error_pct: 90.0
+  reprogramming:
+    efficiency: 0.5
+    warning_pct: 80.0
+    error_pct: 100.0

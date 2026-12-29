@@ -54,6 +54,9 @@ nodes:
         services: ["0x10", "0x11", "0x22", "0x27", "0x34", "0x36", "0x37", "0x3E"]
         sessions: [default, extended, programming]
         security_levels: [level_1, programming]
+      reprogramming:
+        image_mb: 2400.0
+        max_time_min: 10.0
     description: Dual-fed fail-operational Central Compute Unit integrating ADAS, Cockpit, ASIL-D Safety compute partitions, and an onboard TSN Ethernet switch.
   - id: node-eth-switch
     name: Central Ethernet Switch (TSN)
