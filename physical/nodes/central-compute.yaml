@@ -41,10 +41,25 @@ nodes:
       - id: eth0
         name: ETH0
         technology: ethernet
-        ethernet: {pvid: 10, tagged_vlans: [20, 30]}
+        ethernet:
+          pvid: 10
+          tagged_vlans: [20, 30]
+          gptp_role: slave
+          tsn:
+            qbv:
+              cycle_us: 1000
+              gates:
+                - {queue: 6, open_us: 0, close_us: 250}
+                - {queue: 3, open_us: 250, close_us: 800}
+            cbs:
+              - {queue: 3, idle_slope_pct: 20}
         phy: 10GBASE-KR
         max_bandwidth_mbps: 10000.0
         description: Internal 10G host-to-switch uplink connecting CCU compute complex to the integrated Ethernet switch.
+      - id: eth1
+        name: FRER
+        technology: ethernet
+        max_bandwidth_mbps: 1000.0
     diagnostics:
       role: gateway
       doip:
@@ -67,28 +82,40 @@ nodes:
       - id: p0
         name: HOST
         technology: ethernet
-        ethernet: {vlan_network: net-eth-backbone, pvid: 10, tagged_vlans: [20, 30]}
+        ethernet:
+          vlan_network: net-eth-backbone
+          pvid: 10
+          tagged_vlans: [20, 30]
+          gptp_role: master
+          tsn:
+            qbv:
+              cycle_us: 1000
+              gates:
+                - {queue: 6, open_us: 0, close_us: 250}
+                - {queue: 3, open_us: 250, close_us: 800}
+            cbs:
+              - {queue: 3, idle_slope_pct: 20}
         phy: 10GBASE-KR
         max_bandwidth_mbps: 10000.0
         description: Internal host uplink port to CCU compute complex.
       - id: p1
         name: P1
         technology: ethernet
-        ethernet: {vlan_network: net-eth-backbone, pvid: 10}
+        ethernet: {vlan_network: net-eth-backbone, pvid: 10, gptp_role: master}
         phy: 2.5GBASE-T1
         max_bandwidth_mbps: 2500.0
         description: Front ZCU zonal backbone port.
       - id: p2
         name: P2
         technology: ethernet
-        ethernet: {vlan_network: net-eth-backbone, pvid: 10}
+        ethernet: {vlan_network: net-eth-backbone, pvid: 10, gptp_role: master}
         phy: 2.5GBASE-T1
         max_bandwidth_mbps: 2500.0
         description: Rear ZCU zonal backbone port.
       - id: p3
         name: P3
         technology: ethernet
-        ethernet: {vlan_network: net-eth-backbone, pvid: 20}
+        ethernet: {vlan_network: net-eth-backbone, pvid: 20, gptp_role: master}
         phy: 1000BASE-T1
         max_bandwidth_mbps: 1000.0
         description: Panoramic Cockpit Display Ethernet port.
@@ -106,3 +133,10 @@ nodes:
         max_bandwidth_mbps: 100.0
         description: Reserved 100BASE-TX DoIP diagnostics & service port.
     description: Integrated managed Automotive Ethernet TSN switch hosted inside the Central Compute Unit with mixed-rate ports (10G/2.5G/1000BASE-T1/100BASE-T1/100BASE-TX).
+  - id: node-frer-switch
+    name: Camera Redundancy Switch
+    kind: switch
+    domain: domain-adas
+    ports:
+      - {id: p0, technology: ethernet, max_bandwidth_mbps: 1000.0}
+      - {id: p1, technology: ethernet, max_bandwidth_mbps: 1000.0}

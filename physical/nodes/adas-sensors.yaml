@@ -19,6 +19,10 @@ nodes:
         technology: ethernet
         phy: 1000BASE-T1
         max_bandwidth_mbps: 1000.0
+      - id: eth1
+        name: FRER
+        technology: ethernet
+        max_bandwidth_mbps: 1000.0
     diagnostics:
       role: node
       doip:

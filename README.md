@@ -44,6 +44,12 @@ Vehicle diagnostics are modeled as per-Node `diagnostics{}` blocks plus an ordin
 - **Explicit `DiagnosticRoute`**: [`droute-inverter-ecu`](allocations/diagnostics.yaml) pins the path from `node-diag-tester` to `node-inverter-ecu` and inherits Owner `team-powertrain` from `node-inverter-ecu`’s Domain.
 - **Diagnostic Paths Overlay & Reprogramming Budget**: Toggle **Diagnostic Paths** on **Communication Topology** (Desktop or Pages) to highlight `node-diag-tester`, the `gateway`/`edge` translation nodes (`node-ccu`, `node-zcu-front`, `node-zcu-rear`), and target paths with click-to-trace focus. Under **Budget → Reprogramming Budget** (configured with `efficiency: 0.5`, `warning_pct: 80%`, `error_pct: 100%` in [arction.yaml](arction.yaml)), six DoIP and CAN-TP targets are sized against their nominal path bottleneck (`link-diag-tester-backbone` @ `100 Mbps` for Ethernet targets and `net-canfd-front` / `net-canfd-rear` @ `5 Mbps` for CAN-FD targets)—including `node-ccu` (`6.40 / 10.00 min`, `64.0%`, `ok`), `node-ivi-display` (`1.60 / 5.00 min`, `32.0%`, `ok`), `node-zcu-front` / `node-zcu-rear` (`0.26 / 2.00 min`, `12.8%`, `ok`), `node-bms-ecu` (`0.64 / 1.50 min`, `42.7%`, `ok`), and `node-inverter-ecu` (`1.28 / 1.50 min`, `85.3%`, intentional near-threshold `warning`) with zero leakage into driving-state network bandwidth Budgets.
 
+### Following the camera TSN Stream
+
+In **Communication Topology**, enable **TSN**. The Central Ethernet Switch is the grandmaster of gPTP domain 1. Its host port and the CCU uplink use a 1 ms Qbv cycle and reserve 20% for queue 3 via Qav.
+
+The [front-camera stream](logical/adas.yaml) uses traffic class 6. Its [primary path](allocations/adas.yaml) runs through the Front ZCU and Central Ethernet Switch. The dashed replica path crosses a separate Camera Redundancy Switch. Only the camera and CCU are declared shared points. Each replica Link carries 320 Mbps on average and 450 Mbps at peak.
+
 ### Inspecting VLAN membership
 
 The canvas shows the switch inside the CCU and four physical backbone Links. The Ethernet Network groups these Links and holds the VLAN catalog. Selecting it highlights the devices and ports on the backbone. The dedicated camera Link and shared CAN-FD buses stay visible but dimmed.
@@ -131,7 +137,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use Arction `v2.5.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.5.0`.
+Use a TSN-capable Arction build from `feat/declarative-tsn` for local validation and schema generation. The workflows below still pin `v2.5.0`, which predates TSN support.
 
 Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (3)** lists only the three intentional near-threshold warnings (`network_budget_warning` on `net-canfd-front`, `compute_partition_budget_warning` on `part-adas-soc`, and `reprogramming_budget_warning` on `node-inverter-ecu`). The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 

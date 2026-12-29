@@ -3,6 +3,7 @@ networks:
     name: Automotive Ethernet 10G Backbone
     technology: automotive_ethernet_10g
     ethernet:
+      gptp: {domain: 1, grandmaster_node: node-eth-switch}
       vlans:
         - {id: 10, name: ADAS, subnet: 10.10.0.0/24}
         - {id: 20, name: Cockpit, subnet: 10.20.0.0/24}
@@ -73,3 +74,19 @@ links:
     max_bandwidth_mbps: 100.0
     domain: domain-platform
     description: 100BASE-TX DoIP diagnostic service link connecting the OBD-II Tester to Central Ethernet Switch port P5.
+  - id: link-camera-replica
+    name: Camera to FRER switch
+    from_node: node-front-camera
+    from_port: eth1
+    to_node: node-frer-switch
+    to_port: p0
+    max_bandwidth_mbps: 1000.0
+    domain: domain-adas
+  - id: link-ccu-replica
+    name: FRER switch to CCU
+    from_node: node-frer-switch
+    from_port: p1
+    to_node: node-ccu
+    to_port: eth1
+    max_bandwidth_mbps: 1000.0
+    domain: domain-adas

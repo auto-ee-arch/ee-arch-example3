@@ -35,6 +35,8 @@ function_allocations:
 interface_routes:
   - id: route-front-camera-stream
     interface: if-front-camera-stream
+    redundant_paths: [[link-camera-replica, link-ccu-replica]]
+    shared_points: [node-front-camera, node-ccu]
     path:
       - link-front-camera-zcu
       - link-zcu-front-backbone

@@ -21,7 +21,7 @@
 /physical/networks/zonal-canfd.yaml @arction-example/adas @arction-example/body @arction-example/ee-platform @arction-example/powertrain
 /physical/nodes/adas-sensors.yaml @arction-example/adas
 /physical/nodes/body-actuators.yaml @arction-example/body
-/physical/nodes/central-compute.yaml @arction-example/ee-platform
+/physical/nodes/central-compute.yaml @arction-example/adas @arction-example/ee-platform
 /physical/nodes/cockpit-displays.yaml @arction-example/cockpit
 /physical/nodes/diagnostics.yaml @arction-example/ee-platform
 /physical/nodes/powertrain-ecus.yaml @arction-example/powertrain

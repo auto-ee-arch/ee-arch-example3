@@ -17,7 +17,7 @@ nodes:
       - id: eth0
         name: ETH0
         technology: ethernet
-        ethernet: {pvid: 20}
+        ethernet: {gptp_role: slave, pvid: 20}
         phy: 1000BASE-T1
         max_bandwidth_mbps: 1000.0
     diagnostics:

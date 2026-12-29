@@ -49,6 +49,7 @@ functions:
 
 interfaces:
   - id: if-front-camera-stream
+    tsn_stream: {stream_id: front-camera, traffic_class: 6}
     max_latency_ms: 20
     priority: 6
     vlan_id: 10
