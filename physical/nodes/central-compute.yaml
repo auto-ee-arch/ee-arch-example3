@@ -45,6 +45,15 @@ nodes:
         phy: 10GBASE-KR
         max_bandwidth_mbps: 10000.0
         description: Internal 10G host-to-switch uplink connecting CCU compute complex to the integrated Ethernet switch.
+    diagnostics:
+      role: gateway
+      doip:
+        logical_address: 0x0100
+        routing_activation: [default, central_security]
+      uds:
+        services: ["0x10", "0x11", "0x22", "0x27", "0x34", "0x36", "0x37", "0x3E"]
+        sessions: [default, extended, programming]
+        security_levels: [level_1, programming]
     description: Dual-fed fail-operational Central Compute Unit integrating ADAS, Cockpit, ASIL-D Safety compute partitions, and an onboard TSN Ethernet switch.
   - id: node-eth-switch
     name: Central Ethernet Switch (TSN)

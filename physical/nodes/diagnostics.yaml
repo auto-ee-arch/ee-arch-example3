@@ -1,0 +1,22 @@
+nodes:
+  - id: node-diag-tester
+    name: OBD-II / DoIP Diagnostic Tester
+    kind: ecu
+    domain: domain-platform
+    ports:
+      - id: eth0
+        name: ETH0
+        technology: ethernet
+        phy: 100BASE-TX
+        max_bandwidth_mbps: 100.0
+        description: 100BASE-TX DoIP service interface connected to Central Ethernet Switch P5.
+    diagnostics:
+      role: tester
+      doip:
+        logical_address: 0x0E00
+        routing_activation: [default, central_security]
+      uds:
+        services: ["0x10", "0x11", "0x22", "0x27", "0x2E", "0x31", "0x34", "0x36", "0x37", "0x3E"]
+        sessions: [default, extended, programming]
+        security_levels: [level_1, programming]
+    description: External OBD-II / DoIP diagnostic tester modeled as an ordinary ecu Node with Diagnostic Role tester.

@@ -19,6 +19,15 @@ nodes:
         technology: ethernet
         phy: 1000BASE-T1
         max_bandwidth_mbps: 1000.0
+    diagnostics:
+      role: node
+      doip:
+        logical_address: 0x0310
+        routing_activation: [default]
+      uds:
+        services: ["0x10", "0x22", "0x27", "0x3E"]
+        sessions: [default, extended]
+        security_levels: [level_1]
     description: High-resolution front perception camera connected via 1 Gbps point-to-point Automotive Ethernet to Front ZCU.
   - id: node-front-radar
     name: Front 77 GHz Long-Range Radar
@@ -39,6 +48,16 @@ nodes:
         name: CAN0
         technology: can_fd
         max_bandwidth_mbps: 5.0
+    diagnostics:
+      role: node
+      cantp:
+        physical_request_id: 0x710
+        functional_request_id: 0x7DF
+        response_id: 0x718
+      uds:
+        services: ["0x10", "0x22", "0x2E", "0x3E"]
+        sessions: [default, extended]
+        security_levels: [level_1]
     description: Front bumper long-range radar reporting object tracks over Front CAN-FD.
   - id: node-rear-radar
     name: Rear Corner 77 GHz Radar
@@ -59,4 +78,14 @@ nodes:
         name: CAN0
         technology: can_fd
         max_bandwidth_mbps: 5.0
+    diagnostics:
+      role: node
+      cantp:
+        physical_request_id: 0x740
+        functional_request_id: 0x7DF
+        response_id: 0x748
+      uds:
+        services: ["0x10", "0x22", "0x2E", "0x3E"]
+        sessions: [default, extended]
+        security_levels: [level_1]
     description: Rear corner radar unit reporting blind-spot and cross-traffic tracks over Rear CAN-FD.
