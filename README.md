@@ -91,7 +91,7 @@ For a negative test in a disposable copy, set `allowed_vlans: [10]` on the displ
 - **Intentional Near-Threshold `Warning` Hotspots**:
   - `net-canfd-front`: **76.3%** bandwidth utilization (`3.8163 / 5 Mbps`, exceeding the `70.0%` network warning threshold while staying below `85.0%` error).
   - `node-ccu / part-adas-soc`: **76.0%** NPU utilization (`152.0 / 200.0 TOPS`, exceeding the `70.0%` compute warning threshold while staying below `90.0%` error).
-  - `node-inverter-ecu` (**Reprogramming Budget**): **85.3%** flashing-time utilization (`1.28 / 1.50 min` for a `24 MB` image over `net-canfd-front` at `5 Mbps` nominal / `0.5` efficiency, exceeding the `80.0%` warning threshold while staying below `100.0%` error).
+  - `node-inverter-ecu` (**Reprogramming Budget**): **85.3%** reprogramming-time utilization (`1.28 / 1.50 min` for a `24 MB` image over `net-canfd-front` at `5 Mbps` nominal / `0.5` efficiency, exceeding the `80.0%` warning threshold while staying below `100.0%` error).
 
 ## Repository Layout
 
