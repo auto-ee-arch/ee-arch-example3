@@ -49,6 +49,7 @@ functions:
 
 interfaces:
   - id: if-front-camera-stream
+    tsn_stream: {stream_id: front-camera, traffic_class: 6}
     max_latency_ms: 20
     priority: 6
     vlan_id: 10
@@ -60,7 +61,7 @@ interfaces:
       - fn-perception
     avg_mbps: 320.0
     peak_mbps: 450.0
-    description: High-bandwidth Ethernet camera video feed routed from Front Camera through Front ZCU and Ethernet Backbone to CCU.
+    description: Front ZCU integrated switch replicates camera video directly to Central Ethernet Switch and via a ring backup path through Rear ZCU Switch, where Central Ethernet Switch eliminates duplicates before forwarding to CCU.
   - id: if-front-radar-tracks
     name: Front Radar Object Tracks
     kind: signal

@@ -44,17 +44,33 @@ Vehicle diagnostics are modeled as per-Node `diagnostics{}` blocks plus an ordin
 - **Explicit `DiagnosticRoute`**: [`droute-inverter-ecu`](allocations/diagnostics.yaml) pins the path from `node-diag-tester` to `node-inverter-ecu` and inherits Owner `team-powertrain` from `node-inverter-ecu`’s Domain.
 - **Diagnostic Paths Overlay & Reprogramming Budget**: Toggle **Diagnostic Paths** on **Communication Topology** (Desktop or Pages) to highlight `node-diag-tester`, the `gateway`/`edge` translation nodes (`node-ccu`, `node-zcu-front`, `node-zcu-rear`), and target paths with click-to-trace focus. Under **Budget → Reprogramming Budget** (configured with `efficiency: 0.5`, `warning_pct: 80%`, `error_pct: 100%` in [arction.yaml](arction.yaml)), six DoIP and CAN-TP targets are sized against their nominal path bottleneck (`link-diag-tester-backbone` @ `100 Mbps` for Ethernet targets and `net-canfd-front` / `net-canfd-rear` @ `5 Mbps` for CAN-FD targets)—including `node-ccu` (`6.40 / 10.00 min`, `64.0%`, `ok`), `node-ivi-display` (`1.60 / 5.00 min`, `32.0%`, `ok`), `node-zcu-front` / `node-zcu-rear` (`0.26 / 2.00 min`, `12.8%`, `ok`), `node-bms-ecu` (`0.64 / 1.50 min`, `42.7%`, `ok`), and `node-inverter-ecu` (`1.28 / 1.50 min`, `85.3%`, intentional near-threshold `warning`) with zero leakage into driving-state network bandwidth Budgets.
 
+### Following the camera TSN Stream
+
+In **Communication Topology**, enable **TSN**. The Central Ethernet Switch is the grandmaster of gPTP domain 1. Its host port and the CCU uplink use a 1 ms Qbv cycle and reserve 20% for queue 3 via Qav. The inter-zone ring link (`link-zcu-ring`) uses `gptp_role: master` on the Front ZCU switch and `gptp_role: passive` on the Rear ZCU switch to keep the domain 1 clock tree loop-free.
+
+The [front-camera stream](logical/adas.yaml) uses traffic class 6. The [Front ZCU's integrated switch](physical/nodes/zones.yaml) (`node-zcu-front-switch`) replicates each frame onto its direct 2.5G uplink to the Central Ethernet Switch and a backup ring path through the Rear ZCU's integrated switch (`node-zcu-rear-switch`). The Central Ethernet Switch (`node-eth-switch`) eliminates duplicates and forwards a single stream to the CCU, keeping high-bandwidth camera video off both ZCU MCU host uplinks and protecting against any single backbone link failure.
+
+```text
+                                    ┌────────── Front Backbone (2.5G) ──────────┐
+Front Camera → Front ZCU Switch ────┤                                           ├→ Central Ethernet Switch → CCU
+                  Replicate         └── Ring (1G) → Rear ZCU Switch → Rear BB ──┘         Eliminate
+```
+
+The [camera InterfaceRoute](allocations/adas.yaml) protects the ring segment from `node-zcu-front-switch` to `node-eth-switch`. The solid primary path and dashed backup path each carry 320 Mbps on average and 450 Mbps at peak. The orange shared Links outside that segment (`link-front-camera-zcu` and `link-ccu-backbone`) carry one copy.
+
+Open `route-front-camera-stream` in Desktop to inspect **IEEE 802.1CB**. The configured differential delay limit is 2000 µs. The primary path's queue-6 Qbv cycle is 500 µs (`node-zcu-front-switch.p1`), while the backup ring path traverses 1000 µs (`node-zcu-front-switch.p3`) plus 500 µs (`node-zcu-rear-switch.p1`), giving a 1000 µs difference in Arction's static estimate. The media stream supplies bandwidth only, so the 64-entry Vector history and 100 ms reset timeout are example settings. Actual device sizing requires frame timing. Set the limit to 999 µs to reproduce `frer_differential_delay_exceeded`, then restore 2000 µs.
+
 ### Inspecting VLAN membership
 
-The canvas shows the switch inside the CCU and four physical backbone Links. The Ethernet Network groups these Links and holds the VLAN catalog. Selecting it highlights the devices and ports on the backbone. The dedicated camera Link and shared CAN-FD buses stay visible but dimmed.
+The canvas shows the integrated switches inside the CCU and both Zone Controllers, along with seven physical backbone Links (including the internal host uplinks and the inter-zone ring backup link). The Ethernet Network groups these Links and holds the VLAN catalog. Selecting it highlights the devices and ports on the backbone. The dedicated camera Link and shared CAN-FD buses stay visible but dimmed.
 
-The switch ports p0 through p3 each declare `ethernet.vlan_network: net-eth-backbone` in [central-compute.yaml](physical/nodes/central-compute.yaml). All four backbone Links in [backbone.yaml](physical/networks/backbone.yaml) inherit that Network through their `to_port` bindings. The CCU and ZCU Links use explicit VLAN allowlists. The display Link relies on its access ports. The dedicated camera Link has no catalog on either endpoint and remains independent.
+The Central Ethernet Switch ports p0 through p3 in [central-compute.yaml](physical/nodes/central-compute.yaml) and the backbone/ring ports on both ZCU switches in [zones.yaml](physical/nodes/zones.yaml) declare `ethernet.vlan_network: net-eth-backbone`. All seven backbone Links in [backbone.yaml](physical/networks/backbone.yaml) inherit that Network through their bound switch ports. The CCU, ZCU, and ring Links use explicit VLAN allowlists. The display Link relies on its access ports. The dedicated camera Link has no catalog on either endpoint and remains independent.
 
-In Desktop, select `link-zcu-front-backbone`. The **Network** selector shows **(inherit: net-eth-backbone)**. Port p1 supplies the catalog for both ends of this Link. Configuring a different Network on the Front ZCU endpoint would trigger a conflict. The unwired p4 can still have a VLAN without adding a Link.
+In Desktop, select `link-zcu-front-backbone`. The **Network** selector shows **(inherit: net-eth-backbone)**. Its bound switch ports supply the catalog for both ends of this Link. Configuring a different Network on either endpoint would trigger a conflict. The unwired p4 can still have a VLAN without adding a Link.
 
 Use the **VLAN** selector to check the switch wiring.
 
-- **10 · ADAS** highlights p0, p1 and p2 and all three Links to the CCU and zonal controllers.
+- **10 · ADAS** highlights p0, p1 and p2 on the Central Ethernet Switch, the host/backbone/ring ports on both ZCU switches, and all six VLAN 10 Links interconnecting the CCU and both zonal controllers.
 - **20 · Cockpit** highlights p0 and p3 and both Links between the CCU, switch and display.
 - **30 · Diagnostics** highlights p0 and the unwired p4. Choose **Focus** to see just the CCU uplink. Choose **Back to Overview** to restore the full diagram.
 
@@ -63,8 +79,8 @@ To inspect the configuration in Desktop, select `node-eth-switch` and open **Man
 | Switch port | Destination | Untagged (PVID) | Tagged | Link allows |
 |---|---|---|---|---|
 | p0 | CCU | 10 ADAS | 20 Cockpit, 30 Diagnostics | 10, 20, 30 |
-| p1 | Front ZCU | 10 ADAS | — | 10 |
-| p2 | Rear ZCU | 10 ADAS | — | 10 |
+| p1 | Front ZCU Switch (`node-zcu-front-switch`) | 10 ADAS | — | 10 |
+| p2 | Rear ZCU Switch (`node-zcu-rear-switch`) | 10 ADAS | — | 10 |
 | p3 | Cockpit display | 20 Cockpit | — | No extra restriction |
 | p4 | Reserved gateway expansion | 30 Diagnostics | — | Unwired |
 | p5 | Diagnostic Tester (`node-diag-tester`) | — | — | 100BASE-TX DoIP service link |
@@ -81,9 +97,9 @@ For a negative test in a disposable copy, set `allowed_vlans: [10]` on the displ
 
 - **Central Compute + Zonal Topology**:
   - `node-ccu` (`ecu`) partitioned into three isolated **ComputePartitions**: `part-adas-soc` (ADAS SoC & NPU), `part-cockpit-soc` (Digital Cockpit IVI SoC), and `part-safety-mcu` (ASIL-D Safety MCU Island).
-  - `node-zcu-front` and `node-zcu-rear` (`ecu`) aggregating regional sensors, actuators, and domain ECUs.
+  - `node-zcu-front` and `node-zcu-rear` (`ecu`) each hosting an integrated TSN Ethernet switch (`node-zcu-front-switch`, `node-zcu-rear-switch`) via a 2.5G internal uplink while aggregating regional CAN-FD sensors, actuators, and domain ECUs.
 - **Communication Networks**:
-  - `net-eth-backbone` (10G Automotive Ethernet backbone) interconnecting `node-ccu`, `node-zcu-front`, `node-zcu-rear`, and `node-ivi-display`, plus a 1G point-to-point camera link (`link-front-camera-zcu`) with an explicit multi-hop `InterfaceRoute`.
+  - `net-eth-backbone` (10G Automotive Ethernet backbone) interconnecting `node-ccu`, `node-zcu-front`, `node-zcu-rear`, and `node-ivi-display` in a Central–Front–Rear switch ring (`link-zcu-ring`), plus a 1G camera link (`link-front-camera-zcu`), enabling IEEE 802.1CB FRER protection all the way to `node-eth-switch`.
   - `net-canfd-front` and `net-canfd-rear` (5 Mbps CAN-FD zonal buses) demonstrating automatic shortest multi-hop gateway inference across Zone Controllers, alongside zero-external-load intra-Node interfaces on `node-ccu`.
 - **48V / 12V Cascading & N-1 Redundant Power Distribution**:
   - Dual 48V rails (`rail-48v-primary`, `rail-48v-backup`) feeding `node-pdu-primary` and `node-pdu-secondary` with N-1 worst-case 100% redundant feeds to `node-zcu-front`, `node-zcu-rear`, and `node-ccu`.
@@ -131,7 +147,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use Arction `v2.5.0` (or a matching development build) for local validation and schema generation. The GitHub workflows below pin `v2.5.0`.
+Use an Arction `v2.6.0` build that includes `InterfaceRoute.frer` for validation and schema generation. The workflows require the matching release tag and published CLI and Pages UI assets.
 
 Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (3)** lists only the three intentional near-threshold warnings (`network_budget_warning` on `net-canfd-front`, `compute_partition_budget_warning` on `part-adas-soc`, and `reprogramming_budget_warning` on `node-inverter-ecu`). The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
@@ -155,15 +171,15 @@ Opening this repository in VS Code with the [YAML extension (`redhat.vscode-yaml
 
 ## Pull Request Governance
 
-Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.5.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
+Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.6.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
-- Updates a single PR comment with the two intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
+- Updates a single PR comment with the three intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
 - Enterprise GitHub Enterprise Server (GHES) or air-gapped deployments can mirror the checksummed release artifacts internally and pass `release_base_url` (and optionally `auto_request_reviewers: true`) in the caller workflow.
 
 ## GitHub Pages Viewer Deployment
 
-Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.5.0`) with zero Rust or Node.js toolchain installation:
+Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.6.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
 - Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.
