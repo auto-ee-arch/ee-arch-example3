@@ -4,7 +4,7 @@ Official **Arction** reference **Architecture Project** modeling a realistic **C
 
 ## Reviewing the architecture
 
-The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example uses `schema_version: 2` and project ID `ee-arch-example3`. Use a v2-capable CLI and viewer from the same build.
+The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example uses `schema_version: 2` and project ID `ee-arch-example3`. Use the Arction 2.7.0 CLI and viewer together.
 
 In the Explorer, expand **Interfaces** and select `de-motor-torque` under `if-torque-telemetry`. The [powertrain PDU](communication/powertrain.yaml) places torque at bit 0 and temperature at bit 16. The [body PDU](communication/body.yaml) includes a two-bit tailgate command. The [camera PDU](communication/adas.yaml) carries an opaque variable-length video payload.
 
@@ -147,7 +147,18 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use the same Arction release as the workflows for validation, schema generation, exports and viewing. The workflows require the matching release tag and published CLI and Pages UI assets.
+The workflows require the `v2.7.0` tag and published CLI and Pages UI assets. Arction 2.6.0 lacks `export-matrix` and `build-pages --compare`. Until the assets are available, build both tools from a sibling Arction 2.7.0 source checkout. From this example directory, run the following in Bash with Rust, Node.js and pnpm installed.
+
+```bash
+(
+  cd ../arction &&
+  cargo build --locked --bin arction-cli --target-dir target &&
+  pnpm install --frozen-lockfile &&
+  pnpm --filter @arction/pages build
+)
+export PATH="$PWD/../arction/target/debug:$PATH"
+export ARCTION_PAGES_UI="$PWD/../arction/apps/pages/dist"
+```
 
 Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (3)** lists only the three intentional near-threshold warnings (`network_budget_warning` on `net-canfd-front`, `compute_partition_budget_warning` on `part-adas-soc`, and `reprogramming_budget_warning` on `node-inverter-ecu`). The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
@@ -190,7 +201,7 @@ In **Version Comparison**, inspect the camera route changes since `7c2202c`, the
 
 ## Pull Request Governance
 
-Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.6.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
+Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.7.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
 - Updates a single PR comment with the three intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
@@ -198,7 +209,7 @@ Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.gi
 
 ## GitHub Pages Viewer Deployment
 
-Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.6.0`) with zero Rust or Node.js toolchain installation:
+Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.7.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
 - Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with the four architecture views, Communication Matrix and Version Comparison and zero external network dependencies.
