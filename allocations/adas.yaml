@@ -35,11 +35,29 @@ function_allocations:
 interface_routes:
   - id: route-front-camera-stream
     interface: if-front-camera-stream
-    redundant_paths: [[link-camera-replica, link-ccu-replica]]
-    shared_points: [node-front-camera, node-ccu]
+    frer:
+      replication_node: node-zcu-front
+      elimination_node: node-zcu-rear
+      max_differential_delay_us: 2000
+      sequence_recovery:
+        algorithm: vector
+        history_length: 64
+        reset_timeout_ms: 100
     path:
       - link-front-camera-zcu
-      - link-zcu-front-backbone
+      - link-zcu-cb-a
+      - link-zcu-rear-backbone
       - net-eth-backbone
       - link-ccu-backbone
+    redundant_paths:
+      - [link-front-camera-zcu, link-zcu-cb-b, link-zcu-rear-backbone, net-eth-backbone, link-ccu-backbone]
+    shared_points:
+      - node-front-camera
+      - link-front-camera-zcu
+      - node-zcu-front
+      - node-zcu-rear
+      - link-zcu-rear-backbone
+      - node-eth-switch
+      - link-ccu-backbone
+      - node-ccu
     domain: domain-adas

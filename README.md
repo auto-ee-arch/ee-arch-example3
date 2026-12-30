@@ -48,7 +48,17 @@ Vehicle diagnostics are modeled as per-Node `diagnostics{}` blocks plus an ordin
 
 In **Communication Topology**, enable **TSN**. The Central Ethernet Switch is the grandmaster of gPTP domain 1. Its host port and the CCU uplink use a 1 ms Qbv cycle and reserve 20% for queue 3 via Qav.
 
-The [front-camera stream](logical/adas.yaml) uses traffic class 6. Its [primary path](allocations/adas.yaml) runs through the Front ZCU and Central Ethernet Switch. The dashed replica path crosses a separate Camera Redundancy Switch. Only the camera and CCU are declared shared points. Each replica Link carries 320 Mbps on average and 450 Mbps at peak.
+The [front-camera stream](logical/adas.yaml) uses traffic class 6. The [Front ZCU](physical/nodes/zones.yaml) replicates each frame onto two independent 1000BASE-T1 Links. The Rear ZCU eliminates duplicates and forwards a single stream through the Central Ethernet Switch to the CCU.
+
+```text
+                              ┌─ CB-A ─┐
+Front Camera → Front ZCU ─────┤        ├───── Rear ZCU → Central Ethernet Switch → CCU
+               Replicate      └─ CB-B ─┘     Eliminate
+```
+
+The [camera InterfaceRoute](allocations/adas.yaml) protects the segment between the two ZCUs. The solid CB-A and dashed CB-B Links each carry 320 Mbps on average and 450 Mbps at peak. The orange shared Links outside that segment carry one copy and remain single points of failure. The [body-state DDS route](allocations/body.yaml) stays on the backbone so it does not select either dedicated camera Link.
+
+Open `route-front-camera-stream` in Desktop to inspect **IEEE 802.1CB**. The configured differential delay limit is 2000 µs. The Front ZCU's two queue-6 Qbv cycles are 1000 and 500 µs, giving a 500 µs difference in Arction's static estimate. The media stream supplies bandwidth only, so the 64-entry Vector history and 100 ms reset timeout are example settings. Actual device sizing requires frame timing. Set the limit to 499 µs to reproduce `frer_differential_delay_exceeded`, then restore 2000 µs.
 
 ### Inspecting VLAN membership
 
@@ -89,7 +99,7 @@ For a negative test in a disposable copy, set `allowed_vlans: [10]` on the displ
   - `node-ccu` (`ecu`) partitioned into three isolated **ComputePartitions**: `part-adas-soc` (ADAS SoC & NPU), `part-cockpit-soc` (Digital Cockpit IVI SoC), and `part-safety-mcu` (ASIL-D Safety MCU Island).
   - `node-zcu-front` and `node-zcu-rear` (`ecu`) aggregating regional sensors, actuators, and domain ECUs.
 - **Communication Networks**:
-  - `net-eth-backbone` (10G Automotive Ethernet backbone) interconnecting `node-ccu`, `node-zcu-front`, `node-zcu-rear`, and `node-ivi-display`, plus a 1G point-to-point camera link (`link-front-camera-zcu`) with an explicit multi-hop `InterfaceRoute`.
+  - `net-eth-backbone` (10G Automotive Ethernet backbone) interconnecting `node-ccu`, `node-zcu-front`, `node-zcu-rear`, and `node-ivi-display`, plus a 1G camera link (`link-front-camera-zcu`) and two 1G inter-zone Links (`link-zcu-cb-a`, `link-zcu-cb-b`) for IEEE 802.1CB.
   - `net-canfd-front` and `net-canfd-rear` (5 Mbps CAN-FD zonal buses) demonstrating automatic shortest multi-hop gateway inference across Zone Controllers, alongside zero-external-load intra-Node interfaces on `node-ccu`.
 - **48V / 12V Cascading & N-1 Redundant Power Distribution**:
   - Dual 48V rails (`rail-48v-primary`, `rail-48v-backup`) feeding `node-pdu-primary` and `node-pdu-secondary` with N-1 worst-case 100% redundant feeds to `node-zcu-front`, `node-zcu-rear`, and `node-ccu`.
@@ -137,7 +147,7 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use Arction `v2.6.0` for local validation and schema generation. The workflows require the matching release tag and published CLI and Pages UI assets.
+Use an Arction `v2.6.0` build that includes `InterfaceRoute.frer` for validation and schema generation. The workflows require the matching release tag and published CLI and Pages UI assets.
 
 Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (3)** lists only the three intentional near-threshold warnings (`network_budget_warning` on `net-canfd-front`, `compute_partition_budget_warning` on `part-adas-soc`, and `reprogramming_budget_warning` on `node-inverter-ecu`). The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 

@@ -74,19 +74,19 @@ links:
     max_bandwidth_mbps: 100.0
     domain: domain-platform
     description: 100BASE-TX DoIP diagnostic service link connecting the OBD-II Tester to Central Ethernet Switch port P5.
-  - id: link-camera-replica
-    name: Camera to FRER switch
-    from_node: node-front-camera
-    from_port: eth1
-    to_node: node-frer-switch
-    to_port: p0
+  - id: link-zcu-cb-a
+    name: Front to Rear ZCU CB-A
+    from_node: node-zcu-front
+    from_port: cb-a
+    to_node: node-zcu-rear
+    to_port: cb-a
     max_bandwidth_mbps: 1000.0
     domain: domain-adas
-  - id: link-ccu-replica
-    name: FRER switch to CCU
-    from_node: node-frer-switch
-    from_port: p1
-    to_node: node-ccu
-    to_port: eth1
+  - id: link-zcu-cb-b
+    name: Front to Rear ZCU CB-B
+    from_node: node-zcu-front
+    from_port: cb-b
+    to_node: node-zcu-rear
+    to_port: cb-b
     max_bandwidth_mbps: 1000.0
     domain: domain-adas

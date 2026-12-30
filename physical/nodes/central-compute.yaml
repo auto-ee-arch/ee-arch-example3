@@ -56,10 +56,6 @@ nodes:
         phy: 10GBASE-KR
         max_bandwidth_mbps: 10000.0
         description: Internal 10G host-to-switch uplink connecting CCU compute complex to the integrated Ethernet switch.
-      - id: eth1
-        name: FRER
-        technology: ethernet
-        max_bandwidth_mbps: 1000.0
     diagnostics:
       role: gateway
       doip:
@@ -133,10 +129,3 @@ nodes:
         max_bandwidth_mbps: 100.0
         description: Reserved 100BASE-TX DoIP diagnostics & service port.
     description: Integrated managed Automotive Ethernet TSN switch hosted inside the Central Compute Unit with mixed-rate ports (10G/2.5G/1000BASE-T1/100BASE-T1/100BASE-TX).
-  - id: node-frer-switch
-    name: Camera Redundancy Switch
-    kind: switch
-    domain: domain-adas
-    ports:
-      - {id: p0, technology: ethernet, max_bandwidth_mbps: 1000.0}
-      - {id: p1, technology: ethernet, max_bandwidth_mbps: 1000.0}

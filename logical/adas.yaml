@@ -61,7 +61,7 @@ interfaces:
       - fn-perception
     avg_mbps: 320.0
     peak_mbps: 450.0
-    description: High-bandwidth Ethernet camera video feed routed from Front Camera through Front ZCU and Ethernet Backbone to CCU.
+    description: Front ZCU replicates camera video over two links to Rear ZCU, which removes duplicates and forwards one stream to CCU via the backbone.
   - id: if-front-radar-tracks
     name: Front Radar Object Tracks
     kind: signal

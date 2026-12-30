@@ -29,6 +29,26 @@ nodes:
         technology: ethernet
         phy: 1000BASE-T1
         max_bandwidth_mbps: 1000.0
+      - id: cb-a
+        name: CB-A
+        technology: ethernet
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
+        ethernet:
+          tsn:
+            qbv:
+              cycle_us: 1000
+              gates: [{queue: 6, open_us: 0, close_us: 600}]
+      - id: cb-b
+        name: CB-B
+        technology: ethernet
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
+        ethernet:
+          tsn:
+            qbv:
+              cycle_us: 500
+              gates: [{queue: 6, open_us: 0, close_us: 300}]
       - id: can0
         name: CAN0
         technology: can_fd
@@ -45,7 +65,7 @@ nodes:
       reprogramming:
         image_mb: 96.0
         max_time_min: 2.0
-    description: Dual-fed 48V Front Zone Controller bridging Front CAN-FD and Front Camera Ethernet to the backbone while distributing 12V eFuse power.
+    description: Dual-fed 48V Front Zone Controller bridging Front CAN-FD and distributing 12V eFuse power. Replicates the camera stream onto CB-A and CB-B (IEEE 802.1CB).
   - id: node-zcu-rear
     name: Rear Zone Controller (ZCU-R)
     kind: ecu
@@ -71,6 +91,16 @@ nodes:
         ethernet: {gptp_role: slave, pvid: 10}
         phy: 2.5GBASE-T1
         max_bandwidth_mbps: 2500.0
+      - id: cb-a
+        name: CB-A
+        technology: ethernet
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
+      - id: cb-b
+        name: CB-B
+        technology: ethernet
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
       - id: can0
         name: CAN0
         technology: can_fd
@@ -87,7 +117,7 @@ nodes:
       reprogramming:
         image_mb: 96.0
         max_time_min: 2.0
-    description: Dual-fed 48V Rear Zone Controller bridging Rear CAN-FD to the Ethernet backbone and distributing 12V eFuse power to rear loads.
+    description: Dual-fed 48V Rear Zone Controller bridging Rear CAN-FD to the Ethernet backbone and distributing 12V eFuse power to rear loads. Eliminates duplicate camera frames from CB-A and CB-B before forwarding to the CCU (IEEE 802.1CB).
   - id: node-pdu-primary
     name: Primary 48V Smart PDU
     kind: pdu
