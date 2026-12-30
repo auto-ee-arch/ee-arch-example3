@@ -19,10 +19,3 @@ function_allocations:
     function: fn-latch-drive
     node: node-latch
     domain: domain-body
-
-# Keep DDS body traffic on the backbone. CB-A and CB-B carry camera copies.
-interface_routes:
-  - id: route-body-state-rear
-    interface: if-vehicle-body-state
-    path: [link-zcu-front-backbone, link-zcu-rear-backbone]
-    domain: domain-body

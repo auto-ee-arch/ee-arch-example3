@@ -5,5 +5,6 @@ diagnostic_routes:
     path:
       - link-diag-tester-backbone
       - link-zcu-front-backbone
+      - link-zcu-front-host
       - link-zcu-front-canfd
       - link-inverter-canfd

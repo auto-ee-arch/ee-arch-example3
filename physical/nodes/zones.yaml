@@ -22,33 +22,9 @@ nodes:
         name: ETH0
         technology: ethernet
         ethernet: {gptp_role: slave, pvid: 10}
-        phy: 2.5GBASE-T1
+        phy: 2.5GBASE-KX
         max_bandwidth_mbps: 2500.0
-      - id: eth1
-        name: ETH1
-        technology: ethernet
-        phy: 1000BASE-T1
-        max_bandwidth_mbps: 1000.0
-      - id: cb-a
-        name: CB-A
-        technology: ethernet
-        phy: 1000BASE-T1
-        max_bandwidth_mbps: 1000.0
-        ethernet:
-          tsn:
-            qbv:
-              cycle_us: 1000
-              gates: [{queue: 6, open_us: 0, close_us: 600}]
-      - id: cb-b
-        name: CB-B
-        technology: ethernet
-        phy: 1000BASE-T1
-        max_bandwidth_mbps: 1000.0
-        ethernet:
-          tsn:
-            qbv:
-              cycle_us: 500
-              gates: [{queue: 6, open_us: 0, close_us: 300}]
+        description: Internal 2.5G host-to-switch uplink connecting Front ZCU MCU to its integrated Ethernet switch.
       - id: can0
         name: CAN0
         technology: can_fd
@@ -65,7 +41,55 @@ nodes:
       reprogramming:
         image_mb: 96.0
         max_time_min: 2.0
-    description: Dual-fed 48V Front Zone Controller bridging Front CAN-FD and distributing 12V eFuse power. Replicates the camera stream onto CB-A and CB-B (IEEE 802.1CB).
+    description: Dual-fed 48V Front Zone Controller integrating a TSN Ethernet switch, bridging Front CAN-FD, and distributing 12V eFuse power.
+  - id: node-zcu-front-switch
+    name: Front ZCU Ethernet Switch (TSN)
+    kind: switch
+    parent_node: node-zcu-front
+    domain: domain-platform
+    ports:
+      - id: p0
+        name: HOST
+        technology: ethernet
+        ethernet: {vlan_network: net-eth-backbone, pvid: 10, gptp_role: master}
+        phy: 2.5GBASE-KX
+        max_bandwidth_mbps: 2500.0
+        description: Internal host uplink port to Front ZCU MCU.
+      - id: p1
+        name: P1
+        technology: ethernet
+        ethernet:
+          vlan_network: net-eth-backbone
+          pvid: 10
+          gptp_role: slave
+          tsn:
+            qbv:
+              cycle_us: 500
+              gates: [{queue: 6, open_us: 0, close_us: 300}]
+        phy: 2.5GBASE-T1
+        max_bandwidth_mbps: 2500.0
+        description: Primary zonal backbone uplink to the Central Ethernet Switch.
+      - id: p2
+        name: P2
+        technology: ethernet
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
+        description: Front 8MP ADAS Camera sensor port.
+      - id: p3
+        name: RING
+        technology: ethernet
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
+        ethernet:
+          vlan_network: net-eth-backbone
+          pvid: 10
+          gptp_role: master
+          tsn:
+            qbv:
+              cycle_us: 1000
+              gates: [{queue: 6, open_us: 0, close_us: 600}]
+        description: Inter-zone ring backup port to Rear ZCU Ethernet Switch for IEEE 802.1CB FRER and uplink failover.
+    description: Integrated TSN Ethernet switch hosted inside the Front Zone Controller. Replicates the camera stream onto its direct CCU uplink and the ring backup path via Rear ZCU Switch (IEEE 802.1CB).
   - id: node-zcu-rear
     name: Rear Zone Controller (ZCU-R)
     kind: ecu
@@ -89,18 +113,9 @@ nodes:
         name: ETH0
         technology: ethernet
         ethernet: {gptp_role: slave, pvid: 10}
-        phy: 2.5GBASE-T1
+        phy: 2.5GBASE-KX
         max_bandwidth_mbps: 2500.0
-      - id: cb-a
-        name: CB-A
-        technology: ethernet
-        phy: 1000BASE-T1
-        max_bandwidth_mbps: 1000.0
-      - id: cb-b
-        name: CB-B
-        technology: ethernet
-        phy: 1000BASE-T1
-        max_bandwidth_mbps: 1000.0
+        description: Internal 2.5G host-to-switch uplink connecting Rear ZCU MCU to its integrated Ethernet switch.
       - id: can0
         name: CAN0
         technology: can_fd
@@ -117,7 +132,42 @@ nodes:
       reprogramming:
         image_mb: 96.0
         max_time_min: 2.0
-    description: Dual-fed 48V Rear Zone Controller bridging Rear CAN-FD to the Ethernet backbone and distributing 12V eFuse power to rear loads. Eliminates duplicate camera frames from CB-A and CB-B before forwarding to the CCU (IEEE 802.1CB).
+    description: Dual-fed 48V Rear Zone Controller integrating a TSN Ethernet switch, bridging Rear CAN-FD, and distributing 12V eFuse power to rear loads.
+  - id: node-zcu-rear-switch
+    name: Rear ZCU Ethernet Switch (TSN)
+    kind: switch
+    parent_node: node-zcu-rear
+    domain: domain-platform
+    ports:
+      - id: p0
+        name: HOST
+        technology: ethernet
+        ethernet: {vlan_network: net-eth-backbone, pvid: 10, gptp_role: master}
+        phy: 2.5GBASE-KX
+        max_bandwidth_mbps: 2500.0
+        description: Internal host uplink port to Rear ZCU MCU.
+      - id: p1
+        name: P1
+        technology: ethernet
+        ethernet:
+          vlan_network: net-eth-backbone
+          pvid: 10
+          gptp_role: slave
+          tsn:
+            qbv:
+              cycle_us: 500
+              gates: [{queue: 6, open_us: 0, close_us: 300}]
+        phy: 2.5GBASE-T1
+        max_bandwidth_mbps: 2500.0
+        description: Zonal backbone uplink to the Central Ethernet Switch (also carries ring backup traffic).
+      - id: p2
+        name: RING
+        technology: ethernet
+        ethernet: {vlan_network: net-eth-backbone, pvid: 10, gptp_role: passive}
+        phy: 1000BASE-T1
+        max_bandwidth_mbps: 1000.0
+        description: Inter-zone ring backup port from Front ZCU Ethernet Switch (gPTP passive to prevent clock loops).
+    description: Integrated TSN Ethernet switch hosted inside the Rear Zone Controller. Provides ring backup forwarding to the Central Ethernet Switch for Front ZCU traffic.
   - id: node-pdu-primary
     name: Primary 48V Smart PDU
     kind: pdu

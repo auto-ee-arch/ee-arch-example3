@@ -1,6 +1,6 @@
 networks:
   - id: net-eth-backbone
-    name: Automotive Ethernet 10G Backbone
+    name: AutEth
     technology: automotive_ethernet_10g
     ethernet:
       gptp: {domain: 1, grandmaster_node: node-eth-switch}
@@ -26,26 +26,46 @@ links:
     max_bandwidth_mbps: 10000.0
     domain: domain-platform
     description: Internal 10GBASE-KR host uplink connecting Central Compute Unit compute complex to its integrated Ethernet Switch.
-  - id: link-zcu-front-backbone
-    name: Front ZCU to Ethernet Switch
+  - id: link-zcu-front-host
+    name: Front ZCU to Front ZCU Switch
     from_node: node-zcu-front
     from_port: eth0
+    to_node: node-zcu-front-switch
+    to_port: p0
+    ethernet: {allowed_vlans: [10]}
+    max_bandwidth_mbps: 2500.0
+    domain: domain-platform
+    description: Internal 2.5GBASE-KX host uplink connecting Front Zone Controller MCU to its integrated Ethernet Switch.
+  - id: link-zcu-rear-host
+    name: Rear ZCU to Rear ZCU Switch
+    from_node: node-zcu-rear
+    from_port: eth0
+    to_node: node-zcu-rear-switch
+    to_port: p0
+    ethernet: {allowed_vlans: [10]}
+    max_bandwidth_mbps: 2500.0
+    domain: domain-platform
+    description: Internal 2.5GBASE-KX host uplink connecting Rear Zone Controller MCU to its integrated Ethernet Switch.
+  - id: link-zcu-front-backbone
+    name: Front ZCU Switch to Central Switch
+    from_node: node-zcu-front-switch
+    from_port: p1
     to_node: node-eth-switch
     to_port: p1
     ethernet: {allowed_vlans: [10]}
     max_bandwidth_mbps: 2500.0
     domain: domain-platform
-    description: 2.5GBASE-T1 point-to-point zonal uplink from Front Zone Controller to the Central Ethernet Switch.
+    description: 2.5GBASE-T1 point-to-point zonal uplink from Front ZCU Ethernet Switch to the Central Ethernet Switch.
   - id: link-zcu-rear-backbone
-    name: Rear ZCU to Ethernet Switch
-    from_node: node-zcu-rear
-    from_port: eth0
+    name: Rear ZCU Switch to Central Switch
+    from_node: node-zcu-rear-switch
+    from_port: p1
     to_node: node-eth-switch
     to_port: p2
     ethernet: {allowed_vlans: [10]}
     max_bandwidth_mbps: 2500.0
     domain: domain-platform
-    description: 2.5GBASE-T1 point-to-point zonal uplink from Rear Zone Controller to the Central Ethernet Switch.
+    description: 2.5GBASE-T1 point-to-point zonal uplink from Rear ZCU Ethernet Switch to the Central Ethernet Switch.
   - id: link-ivi-display-backbone
     name: Cockpit Display to Ethernet Switch
     from_node: node-ivi-display
@@ -57,14 +77,14 @@ links:
     domain: domain-cockpit
     description: 1000BASE-T1 point-to-point display video link between the Central Ethernet Switch and the Panoramic Cockpit Display.
   - id: link-front-camera-zcu
-    name: Front Camera to Front ZCU Ethernet Link
+    name: Front Camera to Front ZCU Switch Link
     from_node: node-front-camera
     from_port: eth0
-    to_node: node-zcu-front
-    to_port: eth1
+    to_node: node-zcu-front-switch
+    to_port: p2
     max_bandwidth_mbps: 1000.0
     domain: domain-adas
-    description: Dedicated 1000BASE-T1 point-to-point sensor link from Front ADAS Camera into Front ZCU.
+    description: Dedicated 1000BASE-T1 point-to-point sensor link from Front ADAS Camera into Front ZCU Ethernet Switch.
   - id: link-diag-tester-backbone
     name: Diagnostic Tester to Ethernet Switch
     from_node: node-diag-tester
@@ -74,19 +94,13 @@ links:
     max_bandwidth_mbps: 100.0
     domain: domain-platform
     description: 100BASE-TX DoIP diagnostic service link connecting the OBD-II Tester to Central Ethernet Switch port P5.
-  - id: link-zcu-cb-a
-    name: Front to Rear ZCU CB-A
-    from_node: node-zcu-front
-    from_port: cb-a
-    to_node: node-zcu-rear
-    to_port: cb-a
+  - id: link-zcu-ring
+    name: Front to Rear ZCU Ring Backup
+    from_node: node-zcu-front-switch
+    from_port: p3
+    to_node: node-zcu-rear-switch
+    to_port: p2
+    ethernet: {allowed_vlans: [10]}
     max_bandwidth_mbps: 1000.0
-    domain: domain-adas
-  - id: link-zcu-cb-b
-    name: Front to Rear ZCU CB-B
-    from_node: node-zcu-front
-    from_port: cb-b
-    to_node: node-zcu-rear
-    to_port: cb-b
-    max_bandwidth_mbps: 1000.0
-    domain: domain-adas
+    domain: domain-platform
+    description: 1000BASE-T1 inter-zone ring backup link closing the Central–Front–Rear Ethernet switch ring for IEEE 802.1CB FRER and uplink failover.
