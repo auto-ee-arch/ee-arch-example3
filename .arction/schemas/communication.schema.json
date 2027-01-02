@@ -357,6 +357,14 @@
       ],
       "type": "object"
     },
+    "Listener": {
+      "properties": {
+        "l4_port": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "PDU": {
       "additionalProperties": false,
       "oneOf": [
@@ -387,7 +395,8 @@
       ],
       "properties": {
         "domain": {
-          "$ref": "#/definitions/SlugId"
+          "$ref": "#/definitions/SlugId",
+          "description": "Legacy field. Ownership follows the producer Domain unless owner is set."
         },
         "e2e": {
           "$ref": "#/definitions/Protection"
@@ -587,7 +596,14 @@
           "type": "string"
         },
         "provider": {
-          "$ref": "#/definitions/ServiceEndpoint"
+          "allOf": [
+            {
+              "$ref": "#/definitions/ServiceEndpoint"
+            },
+            {
+              "$ref": "#/definitions/Listener"
+            }
+          ]
         },
         "someip": {
           "$ref": "#/definitions/SomeIpConfig"
@@ -706,6 +722,40 @@
           "then": {
             "properties": {
               "tcp": false
+            }
+          }
+        },
+        {
+          "else": {
+            "properties": {
+              "consumers": {
+                "items": {
+                  "$ref": "#/definitions/Listener"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "protocol": {
+                "const": "tcp"
+              },
+              "tcp": {
+                "properties": {
+                  "role": {
+                    "const": "server"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "provider": {
+                "$ref": "#/definitions/Listener"
+              }
             }
           }
         }
