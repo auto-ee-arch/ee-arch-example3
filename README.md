@@ -4,7 +4,7 @@ Official **Arction** reference **Architecture Project** modeling a realistic **C
 
 ## Reviewing the architecture
 
-The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example uses `schema_version: 2` and project ID `ee-arch-example3`. Use a v2-capable CLI and viewer from the same build.
+The central and zonal controllers use the hardware kind `ecu`. Their names and wiring describe their roles. This example uses `schema_version: 2` and project ID `ee-arch-example3`. Use the Arction 2.7.0 CLI and viewer together.
 
 In the Explorer, expand **Interfaces** and select `de-motor-torque` under `if-torque-telemetry`. The [powertrain PDU](communication/powertrain.yaml) places torque at bit 0 and temperature at bit 16. The [body PDU](communication/body.yaml) includes a two-bit tailgate command. The [camera PDU](communication/adas.yaml) carries an opaque variable-length video payload.
 
@@ -16,7 +16,7 @@ In **Communication Topology**, select **Automotive Ethernet 10G Backbone** in th
 
 Open **Communication Matrix → CAN/CAN-FD** and choose **Rear Zone CAN-FD Bus**. Select [Frame 0x108](communication/can-fd.yaml) to inspect the 10-bit target travel request. The rear ZCU sends it to the rear body module. Switch to **LIN** and select [Frame 16](communication/latch.yaml). The module now publishes the same `pdu-latch-request` to the smart latch. The Network changes the Frame’s Owner from Platform to Body.
 
-The [Tailgate LIN bus](physical/networks/latch.yaml) runs at 19.2 kbit/s. Each 20 ms cycle includes a 10 ms command slot and a 10 ms feedback slot. Two 64-bit transmissions per cycle consume 6.4 kbit/s, or **33.3%** of the bus. Select **Latch Control Loop** to see the slot order. In a disposable Desktop copy, shorten the first slot to 4 ms and save to see `lin_slot_too_short`.
+The [Tailgate LIN bus](physical/networks/latch.yaml) runs at 19.2 kbit/s. Each 20 ms cycle includes a 10 ms command slot and a 10 ms feedback slot. Two 64-bit transmissions per cycle consume 6.4 kbit/s, or **33.3%** of the bus. Select the **Latch Control Loop** `ScheduleTable` to see the slot order. In a disposable Desktop copy, shorten the first slot to 4 ms and save to see `lin_slot_too_short`.
 
 The front radar publishes one 64-byte Frame every 4 ms (250 Hz). The CAN-FD budgets include nominal arbitration, the faster data phase, CRC and conservative stuffing. Front and rear utilization are **76.3%** and **54.2%** respectively.
 
@@ -147,7 +147,18 @@ ee-arch-example3/
 
 ## Validation & IDE Setup
 
-Use an Arction `v2.6.0` build that includes `InterfaceRoute.frer` for validation and schema generation. The workflows require the matching release tag and published CLI and Pages UI assets.
+The workflows require the `v2.7.0` tag and published CLI and Pages UI assets. Arction 2.6.0 lacks `export-matrix` and `build-pages --compare`. Until the assets are available, build both tools from a sibling Arction 2.7.0 source checkout. From this example directory, run the following in Bash with Rust, Node.js and pnpm installed.
+
+```bash
+(
+  cd ../arction &&
+  cargo build --locked --bin arction-cli --target-dir target &&
+  pnpm install --frozen-lockfile &&
+  pnpm --filter @arction/pages build
+)
+export PATH="$PWD/../arction/target/debug:$PATH"
+export ARCTION_PAGES_UI="$PWD/../arction/apps/pages/dist"
+```
 
 Open the project in Desktop or build the Pages viewer locally. Every cross-Node Interface in `ee-arch-example3` is 100% **Packed** (PDUs, bus Frames, LIN ScheduleTable, Ethernet SocketConnections, and SOME/IP & DDS ServiceBindings), so `arction-cli check .` passes with zero errors under the default `unpacked_interface: error` rule and the Desktop **Setup Guide** shows **Communication Packing** complete. Under **Budget**, **Problems (3)** lists only the three intentional near-threshold warnings (`network_budget_warning` on `net-canfd-front`, `compute_partition_budget_warning` on `part-adas-soc`, and `reprogramming_budget_warning` on `node-inverter-ecu`). The CLI exits successfully with zero errors. Both `check --format json` and the compiled `model.json` report these warnings in the top-level `problems` array.
 
@@ -169,9 +180,28 @@ arction-cli export-schema --out-dir .arction/schemas
 
 Opening this repository in VS Code with the [YAML extension (`redhat.vscode-yaml`)](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) automatically loads `.vscode/settings.json` and provides inline autocomplete and strict typed unit-suffixed validation from `.arction/schemas/`.
 
+## Exporting and comparing the architecture
+
+Run these commands from the repository root with the matching CLI and unpacked Pages UI. Set `ARCTION_PAGES_UI` to the directory containing the viewer’s `index.html`.
+
+```bash
+mkdir -p ../matrix
+arction-cli export-matrix . --format csv  --out ../matrix/communication-matrix.csv
+arction-cli export-matrix . --format xlsx --out ../matrix/communication-matrix.xlsx
+arction-cli export-matrix . --format html --out ../matrix/communication-matrix.html
+arction-cli export-matrix . --format dbc  --out ../matrix/dbc
+arction-cli export-matrix . --format ldf  --out ../matrix/ldf
+arction-cli build-pages . --ui-bundle "$ARCTION_PAGES_UI" --out ../site --compare 7c2202c
+python3 -m http.server 8000 --bind 127.0.0.1 --directory ../site
+```
+
+Open [the local viewer](http://127.0.0.1:8000/) and choose **Communication Matrix**. The static downloads include CSV, XLSX, HTML, one DBC per CAN-FD bus (`net-canfd-front` and `net-canfd-rear`) and one LDF for `net-lin-latch`. Desktop can export the same formats.
+
+In **Version Comparison**, inspect the camera route changes since `7c2202c`, the last revision before TSN. The build needs that commit in local Git history. Omit `--compare` for a single revision or repeat it for more baselines. The reusable Pages workflow defaults to `compare: auto`, which needs tags. For this untagged project, set `compare: "7c2202c"` under the caller’s `with` block to publish that comparison.
+
 ## Pull Request Governance
 
-Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.6.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
+Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.github/workflows/pr-review.yml), which invokes Arction's reusable `pr-review.yml` workflow (`auto-ee-arch/arction/.github/workflows/pr-review.yml@v2.7.0`) using the pinned prebuilt `arction-cli` binary (no Rust or Node.js toolchain installation required):
 
 - Validates the architecture (`arction-cli check`), verifies `.github/CODEOWNERS` (`arction-cli sync-codeowners --check`), and computes semantic diffs, **Budget** deltas, and impacted **Teams** (`arction-cli diff`).
 - Updates a single PR comment with the three intentional warnings. Warnings allow merging. A Problem with `Error` severity or stale `CODEOWNERS` fails CI.
@@ -179,8 +209,8 @@ Every pull request targeting `main` runs [`.github/workflows/pr-review.yml`](.gi
 
 ## GitHub Pages Viewer Deployment
 
-Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.6.0`) with zero Rust or Node.js toolchain installation:
+Pushes to `main` (and manual `workflow_dispatch` runs) trigger [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), which invokes Arction's reusable `deploy-pages.yml` workflow (`auto-ee-arch/arction/.github/workflows/deploy-pages.yml@v2.7.0`) with zero Rust or Node.js toolchain installation:
 
 - Downloads and SHA-256 verifies pinned prebuilt `arction-cli` and `arction-pages-ui` artifacts (supporting an optional `release_base_url` override for GHES or air-gapped mirrors).
-- Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with all four interactive views (Logical Interfaces, Communication Topology, Power Topology, Allocation & Load) and zero external network dependencies.
+- Assembles the compiled `model.json` and `arction-pages-ui` static assets into a ready-to-deploy GitHub Pages directory that loads cleanly under `/ee-arch-example3/` with the four architecture views, Communication Matrix and Version Comparison and zero external network dependencies.
 - Publishes the assembled static viewer via GitHub Pages (`actions/upload-pages-artifact` and `actions/deploy-pages`).
